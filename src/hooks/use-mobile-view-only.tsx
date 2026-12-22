@@ -27,19 +27,8 @@ function readState(): MobileViewOnlyState {
   };
 }
 
-// This app is server-rendered (TanStack Start) and hydrated on the client.
-// The initializer below deliberately does NOT read `window` -- it always
-// starts as { isMobileViewOnly: false, isPortrait: false }, matching what
-// the server rendered (which has no viewport to measure), even though
-// `window` is already available by the time this runs on the client. If it
-// read the real viewport here instead, a mobile-sized client would render
-// different HTML on its very first (hydration) pass than the server did --
-// e.g. the Sidebar present in the server markup but absent client-side --
-// and React would throw a hydration mismatch error and re-render the whole
-// tree from scratch (see src/hooks/use-mobile.tsx for the same pattern
-// already established elsewhere in this app). The real value is applied a
-// moment later inside the effect below, which only ever runs client-side,
-// after hydration has already completed.
+// Starts as a desktop and reads the real viewport right after mounting. That order dates from when
+// the server rendered the first version; nothing depends on it any more.
 export function useMobileViewOnly(): MobileViewOnlyState {
   const [state, setState] = useState<MobileViewOnlyState>({
     isMobileViewOnly: false,

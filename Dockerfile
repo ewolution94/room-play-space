@@ -1,23 +1,25 @@
-FROM oven/bun:1-slim
+# syntax=docker/dockerfile:1
 
+# The build only produces static files, the same on every CPU, so it runs natively on the build machine;
+# only the small runtime stage is per platform.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
-
-# System libs (ca-certificates for outgoing HTTPS requests)
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && \
-	rm -rf /var/lib/apt/lists/*
-
-# Install dependencies first for better layer caching
-COPY package.json bun.lock bunfig.toml ./
-RUN bun install --frozen-lockfile
-
-# Copy source and build
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
-RUN bun run build
+RUN npm run build
 
-ENV NODE_ENV=production
+# The server has no dependencies: Node and the built app.
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000 TZ=Europe/Berlin
+COPY --from=build /app/dist ./dist
+COPY server ./server
+COPY package.json ./
+USER node
 EXPOSE 3000
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-	CMD bun -e "fetch('http://127.0.0.1:3000').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
-
-CMD ["bun", "entry.js"]
+# The interval is the NAS stack's own (deploy/portainer-stack.yml, plans/nas-load.md). Shell form so
+# $PORT expands.
+HEALTHCHECK --interval=698s --timeout=10s --start-period=60s --retries=3 CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" || exit 1
+CMD ["node", "server/server.mjs"]

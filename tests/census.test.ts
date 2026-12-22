@@ -2,7 +2,7 @@ import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { createCensus } from "../census.js";
+import { createCensus } from "../server/census.mjs";
 import { isRedirectGate } from "@/lib/census";
 
 // A stand-in for Census's ingest port, recording what the forwarder sends it.
@@ -51,27 +51,51 @@ before(async () => {
 
 after(() => upstream.close());
 
-const on = (path: string, init?: RequestInit) => new Request(`http://planum.test${path}`, init);
+/** Sends one request through a forwarder on a server of its own; null when it wasn't the forwarder's. */
+async function send(
+  options: Parameters<typeof createCensus>[0],
+  path: string,
+  init?: RequestInit,
+): Promise<Response | null> {
+  const census = createCensus(options);
+  const server = http.createServer(async (req, res) => {
+    if (!(await census(req, res))) res.writeHead(418).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const res = await fetch(
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`,
+      init,
+    );
+    const body = await res.arrayBuffer();
+    if (res.status === 418) return null;
+    const bodiless = res.status === 204 || res.status === 304;
+    return new Response(bodiless ? null : body, { status: res.status, headers: res.headers });
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
 
 describe("census forwarder", () => {
   test("passes the beacon through, with its caching headers and nothing else", async () => {
     seen = [];
-    const census = createCensus({ target: upstreamUrl, site: "planum" });
-    const res = (await census(on("/_e.js")))!;
+    const to = { target: upstreamUrl, site: "planum" };
+    const res = (await send(to, "/_e.js"))!;
     assert.equal(res.status, 200);
     assert.equal(await res.text(), "/* beacon */");
     assert.equal(res.headers.get("etag"), '"b1"');
     assert.equal(res.headers.get("cache-control"), "no-cache");
     assert.equal(res.headers.get("x-internal"), null);
 
-    const again = (await census(on("/_e.js", { headers: { "if-none-match": '"b1"' } })))!;
+    const again = (await send(to, "/_e.js", { headers: { "if-none-match": '"b1"' } }))!;
     assert.equal(again.status, 304);
   });
 
   test("forwards a page view with the headers Census reads, and its own X-Site", async () => {
     seen = [];
-    const census = createCensus({ target: upstreamUrl, site: "planum" });
-    const view = on("/_e", {
+    const to = { target: upstreamUrl, site: "planum" };
+    const res = (await send(to, "/_e", {
       method: "POST",
       body: '{"t":"pv","p":"/dashboard"}',
       headers: {
@@ -84,8 +108,7 @@ describe("census forwarder", () => {
         "x-forwarded-for": "198.51.100.1",
         cookie: "a=b",
       },
-    });
-    const res = (await census(view, "::ffff:192.168.178.20"))!;
+    }))!;
     assert.equal(res.status, 204);
     const [hit] = seen;
     assert.equal(hit.method, "POST");
@@ -96,23 +119,23 @@ describe("census forwarder", () => {
     assert.equal(hit.headers["cf-connecting-ip"], "203.0.113.7");
     assert.equal(hit.headers["cf-ipcountry"], "DE");
     assert.equal(hit.headers["sec-gpc"], "1");
-    assert.equal(hit.headers["x-forwarded-for"], "192.168.178.20");
+    assert.equal(hit.headers["x-forwarded-for"], "127.0.0.1");
     assert.equal(hit.headers.cookie, undefined);
   });
 
   test("refuses oversized bodies and wrong methods without calling Census", async () => {
     seen = [];
-    const census = createCensus({ target: upstreamUrl, site: "planum" });
+    const to = { target: upstreamUrl, site: "planum" };
     const big = "x".repeat(5000);
-    assert.equal((await census(on("/_e", { method: "POST", body: big })))!.status, 413);
-    assert.equal((await census(on("/_e")))!.status, 405);
-    assert.equal((await census(on("/_e.js", { method: "POST", body: "" })))!.status, 405);
+    assert.equal((await send(to, "/_e", { method: "POST", body: big }))!.status, 413);
+    assert.equal((await send(to, "/_e"))!.status, 405);
+    assert.equal((await send(to, "/_e.js", { method: "POST", body: "" }))!.status, 405);
     assert.equal(seen.length, 0);
   });
 
   test("refuses an oversized body that arrives as a stream with no Content-Length", async () => {
     seen = [];
-    const census = createCensus({ target: upstreamUrl, site: "planum" });
+    const to = { target: upstreamUrl, site: "planum" };
     const chunk = new TextEncoder().encode("x".repeat(1000));
     let sent = 0;
     const stream = new ReadableStream<Uint8Array>({
@@ -121,33 +144,32 @@ describe("census forwarder", () => {
         else controller.close();
       },
     });
-    const req = on("/_e", { method: "POST", body: stream, duplex: "half" } as RequestInit);
-    assert.equal(req.headers.get("content-length"), null);
-    assert.equal((await census(req))!.status, 413);
+    const init = { method: "POST", body: stream, duplex: "half" } as RequestInit;
+    assert.equal((await send(to, "/_e", init))!.status, 413);
     assert.equal(seen.length, 0);
   });
 
   test("leaves every other path alone", async () => {
-    const census = createCensus({ target: upstreamUrl, site: "planum" });
+    const to = { target: upstreamUrl, site: "planum" };
     for (const path of ["/", "/_e/x", "/_e.json", "/dashboard"]) {
-      assert.equal(await census(on(path)), null, path);
+      assert.equal(await send(to, path), null, path);
     }
   });
 
   test("answers 502 when Census is unreachable", async () => {
-    const census = createCensus({ target: "http://127.0.0.1:9", site: "planum", timeout: 1000 });
-    assert.equal((await census(on("/_e.js")))!.status, 502);
-    assert.equal((await census(on("/_e", { method: "POST", body: "{}" })))!.status, 502);
+    const to = { target: "http://127.0.0.1:9", site: "planum", timeout: 1000 };
+    assert.equal((await send(to, "/_e.js"))!.status, 502);
+    assert.equal((await send(to, "/_e", { method: "POST", body: "{}" }))!.status, 502);
   });
 
   test("without a target: an empty beacon, and views go nowhere", async () => {
     seen = [];
-    const census = createCensus({ target: "", site: "planum" });
-    const res = (await census(on("/_e.js")))!;
+    const to = { target: "", site: "planum" };
+    const res = (await send(to, "/_e.js"))!;
     assert.equal(res.status, 200);
     assert.match(res.headers.get("content-type") ?? "", /javascript/);
     assert.equal(await res.text(), "");
-    assert.equal((await census(on("/_e", { method: "POST", body: "{}" })))!.status, 204);
+    assert.equal((await send(to, "/_e", { method: "POST", body: "{}" }))!.status, 204);
     assert.equal(seen.length, 0);
   });
 });

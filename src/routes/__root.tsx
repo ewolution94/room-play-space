@@ -1,22 +1,17 @@
 import { useEffect } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
-  createRootRouteWithContext,
+  createRootRoute,
+  type ErrorComponentProps,
   useRouter,
   useRouterState,
-  HeadContent,
-  Scripts,
 } from "@tanstack/react-router";
 
-import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { SaveFailedNotice } from "@/components/SaveFailedNotice";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { THEME_COLOR } from "@/hooks/use-theme";
 import { isRedirectGate, loadCensus } from "@/lib/census";
-import { SPLASH_BOOT, SPLASH_CSS, SPLASH_LINKS, SPLASH_MARKUP } from "@/lib/splash";
 
 function NotFoundComponent() {
   return (
@@ -40,7 +35,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
 
@@ -75,112 +70,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "PLANUM" },
-      // Home-screen install (public/manifest.webmanifest, public/sw.js). No
-      // status-bar style on purpose: left at the default, iOS colours the bar
-      // from theme-color, which the inline script below and useTheme keep in
-      // step with the light and dark themes.
-      { name: "theme-color", content: THEME_COLOR.light },
-      { name: "apple-mobile-web-app-title", content: "PLANUM" },
-      { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      {
-        name: "description",
-        content:
-          "Plan real rooms -- including sloped attic ceilings -- and see what actually fits, in 2D and 3D.",
-      },
-      { property: "og:title", content: "PLANUM" },
-      {
-        property: "og:description",
-        content:
-          "Plan real rooms -- including sloped attic ceilings -- and see what actually fits, in 2D and 3D.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://planum.ewolution.cloud/" },
-      // Social preview, 1200×630 in public/. Bump ?v= when the image changes.
-      { property: "og:image", content: "https://planum.ewolution.cloud/og.png?v=20" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      {
-        property: "og:image:alt",
-        content: "PLANUM: floor plans in 2D and 3D, sloped ceilings included.",
-      },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://planum.ewolution.cloud/og.png?v=20" },
-      { name: "twitter:title", content: "PLANUM" },
-      {
-        name: "twitter:description",
-        content:
-          "Plan real rooms -- including sloped attic ceilings -- and see what actually fits, in 2D and 3D.",
-      },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      {
-        rel: "icon",
-        type: "image/svg+xml",
-        href: "/logo.svg",
-      },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
-      // The iOS launch images for the installed app (lib/splash.ts).
-      ...SPLASH_LINKS,
-    ],
-  }),
-  shellComponent: RootShell,
+export const Route = createRootRoute({
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-          try {
-            var theme = localStorage.getItem('planner-theme');
-            var isDark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            if (isDark) {
-              document.documentElement.classList.add('dark');
-            } else {
-              document.documentElement.classList.remove('dark');
-            }
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', isDark ? '${THEME_COLOR.dark}' : '${THEME_COLOR.light}');
-          } catch (e) {}
-        `,
-          }}
-        />
-        {/* The splash screen for the installed app (lib/splash.ts, written by
-            development/plans/splash-rollout): its look, and its switch, which only
-            touches <html> before hydration and never removes #splash. */}
-        <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT }} />
-      </head>
-      <body>
-        <div id="splash" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SPLASH_MARKUP }} />
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
-
   // The offline shell -- see public/sw.js for what it does and doesn't cache.
   // Production only, and deliberately: a service worker in front of the dev
   // server caches the very modules Vite is trying to hot-replace. Registered
@@ -199,7 +95,7 @@ function RootComponent() {
 
   // Visit counting, once the first real page is showing -- see lib/census.ts.
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  // The splash screen lifts on the same page, a frame after it shows (lib/splash.ts).
+  // The splash screen lifts on the same page, a frame after it shows (src/boot.js).
   useEffect(() => {
     if (isRedirectGate(pathname)) return;
     loadCensus();
@@ -207,7 +103,7 @@ function RootComponent() {
   }, [pathname]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
       {/* Shared across every Tooltip in the app so hovering from one
           tooltipped element straight to another shows the next one
           almost instantly (Radix's skipDelayDuration) instead of
@@ -219,6 +115,6 @@ function RootComponent() {
         <Toaster />
         <SaveFailedNotice />
       </TooltipProvider>
-    </QueryClientProvider>
+    </>
   );
 }

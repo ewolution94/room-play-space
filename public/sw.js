@@ -21,23 +21,15 @@
  *  - **Everything else of ours is network-first, cache as a fallback**: the
  *    icons, favicon and manifest keep their names across deploys.
  *
- * ⚠️ The offline page is the root route's HTML, served for every route, and
- * that relies on TanStack Start. Its pages are rendered on the server, one
- * route at a time, so unlike Clinch no single page is "the" document. But
- * served at another URL, the root route's HTML makes the client router notice
- * that the last server-rendered match isn't the one the URL asks for, and it
- * switches to SPA mode: it loads that route in the browser instead of
- * hydrating it (router-core ssr-client.js, `isSpaMode`). "/" renders nothing
- * of its own (it's the redirect gate), so there's nothing to mismatch.
+ * The offline page is index.html, the one document the server answers every route with, so it
+ * opens any of them.
  *
- * ⚠️ The whole app is precached, from the build's own list, and kept current
- * after every deploy — and that is what makes offline real rather than
- * apparent. Clinch reads the files to cache out of its shell's HTML, which is
- * enough there because its shell names its whole app. Here each page names
- * only its own route's chunks: with that approach a room that had never been
- * opened online showed "This page didn't load" offline. Measured, not assumed.
- * And because sw.js itself rarely changes, install alone would stop at the
- * first deploy's files; hence the top-up on every online page load.
+ * ⚠️ The whole app is precached, from the build's own list (vite.config.ts), and kept current
+ * after every deploy, and that is what makes offline real rather than apparent. The page names
+ * only its entry chunks: the editor, the 3D view and the furniture models are fetched when they're
+ * needed, so without the list a room that had never been opened online wouldn't open offline.
+ * And because sw.js itself rarely changes, install alone would stop at the first deploy's files;
+ * hence the top-up on every online page load.
  *
  * To retire this worker, ship one whose `install` calls
  * `self.registration.unregister()` — deleting the file only leaves the last
@@ -193,7 +185,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Census's beacon (census.js): always from the network, never into a cache.
+  // Census's beacon (server/census.mjs): always from the network, never into a cache.
   if (url.pathname === "/_e.js" || url.pathname === "/_e") return;
   // The iOS launch images: iOS keeps its own copy from when the app was added to the home screen.
   if (url.pathname.startsWith("/splash/")) return;

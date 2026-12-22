@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// zod compiles its checks with `new Function` where it can. The page's Content-Security-Policy
+// (server/server.mjs) forbids that, and even the attempt is logged as a violation.
+z.config({ jitless: true });
+
 // Shared by every color field across both the single-room and multi-floor
 // import schemas below -- also exported for lib/custom-catalog.ts's own
 // import schema, so a color's valid-format definition can't quietly drift
@@ -72,6 +76,7 @@ const openingSchema = z.object({
 const ceilingHeightSchema = z.number().min(50).max(2000).optional();
 const wallSlopesSchema = z
   .record(
+    z.string(),
     z.object({
       kneeHeight: z.number().min(0).max(2000),
       run: z.number().min(0).max(10000),
@@ -99,7 +104,7 @@ export const importSchema = z.object({
   openings: openingSchema.array().max(200), // Capped at 200 openings to prevent tab freezing
   items: itemSchema.array().max(1000), // Capped at 1000 items to prevent tab freezing
   corners: z.array(z.object({ x: z.number(), y: z.number() })).optional(),
-  wallColors: z.record(z.string()).optional(),
+  wallColors: z.record(z.string(), z.string()).optional(),
   flooring: z
     .object({
       key: z.string(),
@@ -139,7 +144,7 @@ const roomLayoutSchema = z.object({
     .array(z.object({ x: z.number(), y: z.number() }))
     .max(64)
     .optional(),
-  wallColors: z.record(z.string()).optional(),
+  wallColors: z.record(z.string(), z.string()).optional(),
   flooring: z
     .object({
       key: z.string(),
@@ -147,7 +152,7 @@ const roomLayoutSchema = z.object({
     })
     .optional(),
   roomKind: z.enum(["room", "hallway"]).optional(),
-  wallOverrides: z.record(z.boolean()).optional(),
+  wallOverrides: z.record(z.string(), z.boolean()).optional(),
   ceilingHeight: ceilingHeightSchema,
   wallSlopes: wallSlopesSchema,
 });
@@ -192,7 +197,7 @@ export const homeImportSchema = z.object({
  * same way. */
 export function formatZodError(err: unknown): string {
   if (err instanceof z.ZodError) {
-    return err.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
+    return err.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
   }
   if (err instanceof Error) return err.message;
   return "Unknown error";

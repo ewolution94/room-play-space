@@ -1,6 +1,6 @@
 /**
  * Census, the self-hosted visit counter: no cookies, nothing stored on the device. The beacon
- * comes from our own origin (census.js, wired into entry.js, forwards /_e.js and /_e).
+ * comes from our own origin (server/census.mjs forwards /_e.js and /_e).
  *
  * The beacon counts every path change as a page view, so it's loaded only once the first route
  * is settled: `/` and the legacy `/rooms…` routes replace themselves with the real page as soon as

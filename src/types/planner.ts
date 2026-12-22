@@ -60,8 +60,7 @@ export interface ExportPreviewData {
 /** What a `validateImport` function returns -- either a preview-ready
  * summary, or a human-readable reason the file can't be imported. */
 export type ImportValidationResult =
-  | { ok: true; summaryLines: string[] }
-  | { ok: false; error: string };
+  { ok: true; summaryLines: string[] } | { ok: false; error: string };
 
 export interface Item {
   id: string;

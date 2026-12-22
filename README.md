@@ -100,9 +100,15 @@ npm run dev
 | ----------------------------------- | ----------------------------------------------- |
 | `npm run dev`                       | Vite dev server on port 8080.                    |
 | `npm run build`                     | Production build.                                |
-| `npm test`                          | Test suite — `node:test`, no framework dependency.|
-| `npm run lint`                      | ESLint.                                          |
-| `npx tsc --noEmit -p tsconfig.json` | Type-check.                                      |
+| `npm start`                         | Serves the build (`server/server.mjs`).          |
+| `npm test`                          | Unit tests, `node:test`, no framework.           |
+| `npm run test:e2e`                  | Builds, then drives the app in a real browser.   |
+| `npm run lint`                      | ESLint and Prettier.                             |
+| `npm run check`                     | Type-check.                                      |
+
+Run `test:e2e` before a push: it covers what unit tests can't reach (dragging,
+snapping, undo, the floating inspector, 3D, share links, files, old data, the
+phone and offline), and CI doesn't run it. Once: `npx playwright install chromium`.
 
 ## How sloped ceilings work
 
@@ -161,8 +167,10 @@ it costs nothing but the offline start. See `public/sw.js`.
 
 ## Tech stack
 
-- **App**: TanStack Start + TanStack Router + TanStack Query, React 19,
-  TypeScript, Vite 7.
+- **App**: React 19, TanStack Router (file-based routes, in the browser only),
+  TypeScript 6, Vite 8.
+- **Server**: `server/server.mjs`, plain Node without dependencies. It serves
+  the built files and forwards visits to Census; no room ever reaches it.
 - **3D**: Three.js, with `.glb` kit models plus procedural geometry.
 - **UI**: Tailwind CSS v4, Radix primitives (shadcn-style), lucide-react,
   sonner.
@@ -170,11 +178,13 @@ it costs nothing but the offline start. See `public/sw.js`.
 - **Tests**: `node:test` via `--experimental-strip-types` — no test framework.
   The test loader compiles `.tsx` with the project's own TypeScript, so a test
   can render a component with `react-dom/server` and check the markup.
+  Browser tests with Playwright (`tests/e2e`).
 
 ## Project structure
 
 ```
 room-play-space/
+├── index.html              the one page; src/boot.js is written into it by the build
 ├── brand/                  standalone brand assets (logo, favicon, banner)
 ├── src/
 │   ├── routes/             dashboard, /room/$roomId, /home/$homeId/room/$roomId…
@@ -203,7 +213,8 @@ room-play-space/
 │   └── types/planner.ts
 ├── tests/                  node:test files covering the lib modules (geometry,
 │                           persistence, catalogs) and the static drawings
-│                           (floor patterns, the room plan); no drag tests
+│                           (floor patterns, the room plan)
+├── tests/e2e/              the browser tests, and data an earlier version wrote
 ├── docs/LEARNINGS.md       the geometry/rendering write-up — read before
 │                           touching planner-math, hallway-shapes, ThreeDView
 ├── docs/*-PROPOSAL.md      the design write-ups for homes and sloped walls
@@ -211,40 +222,31 @@ room-play-space/
 │                           they came from isn't in git (/resources/ is ignored)
 ├── todo.md, AUDIT.md       changelog + backlog ("Still open" near the end);
 │                           the July 2026 codebase audit
-├── entry.js                Bun.serve shim for self-hosting (see below)
+├── server/                 the production server and the Census forwarder
 └── Dockerfile
 ```
 
 ## Deploying
 
-The Cloudflare Vite plugin is used at **build time only**. `bun run build`
-produces a Worker bundle, and `entry.js` serves it with `Bun.serve` instead
-of `workerd` — consumer NAS CPUs often lack the instruction sets `workerd`
-needs, so the default preview server crashes on them.
-
-`wrangler.jsonc` looks like leftover Cloudflare template config, but it is
-what makes that plugin write the server bundle as `dist/server/index.js`, the
-file `entry.js` imports. Without it `vite build` still succeeds, writes
-`dist/server/server.js` instead, and the container can't start.
+The image is Node and the built files (`Dockerfile`). The server answers every
+address the app has with `index.html`, unknown ones with the same page and a
+404, and missing files with a plain 404. Its Content-Security-Policy allows the
+app's own origin only.
 
 ```bash
 docker build -t planum . && docker run -d -p 3000:3000 --name planum planum
 ```
 
 Work happens on `release`; `main` is parked. Every push to `release` runs
-lint and the tests first (`.github/workflows/docker-publish.yml`), and only
-if both pass does it build a multi-arch image and publish it to
-`ghcr.io/ewolution94/room-play-space:latest`, which is what the Portainer
-stack on the NAS pulls (`deploy/portainer-stack.yml`, kept in sync with the
-live one). A push to `release` is a production deploy.
+`.github/workflows/ci.yml` first (lint, types, unit tests, build, a smoke test
+of the server; pull requests get the same), and only if it passes publishes a
+multi-arch image to `ghcr.io/ewolution94/room-play-space:latest`, which the
+Portainer stack on the NAS pulls (`deploy/portainer-stack.yml`, kept in sync
+with the live one). A push to `release` is a production deploy.
 
-Visits are counted by Census, the self-hosted, cookieless counter: `entry.js`
-forwards `/_e.js` and `/_e` to it (`census.js`) when `PLANUM_CENSUS` is set,
-and does nothing otherwise. Layouts never leave the browser either way.
-
-`NAS_DEPLOYMENT.md` documents the whole arrangement, including the SSR
-error-interception shim that stops TanStack Start from swallowing loader
-stack traces into a generic `{"unhandled":true}` JSON payload.
+Visits are counted by Census, the self-hosted, cookieless counter: the server
+forwards `/_e.js` and `/_e` to it (`server/census.mjs`) when `PLANUM_CENSUS` is
+set, and does nothing otherwise. Layouts never leave the browser either way.
 
 ## What this deliberately doesn't do
 
