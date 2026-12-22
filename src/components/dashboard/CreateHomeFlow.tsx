@@ -49,23 +49,26 @@ export function CreateHomeFlow({ lang }: CreateHomeFlowProps) {
   // dashboard has no catalog UI of its own.
   const customCatalog = useCustomCatalog();
 
-  const open = (home: Home) => {
-    addHome(home);
+  const open = (home: Home, message: string) => {
+    // Not saved (storage full): SaveFailedNotice says so, and there's no home to open.
+    if (!addHome(home)) return;
     saveActiveHomeId(home.id);
     navigate({ to: "/home/$homeId", params: { homeId: home.id } });
+    toast.success(message);
   };
 
   const createEmpty = () => {
     // createHome()'s default is exactly this: one empty ground floor, so a
     // new home opens straight into a usable floor with the add-room
     // sidebar rather than an empty state.
-    open(createHome());
-    toast.success(lang === "de" ? "Neues Zuhause erstellt" : "New home created");
+    open(createHome(), lang === "de" ? "Neues Zuhause erstellt" : "New home created");
   };
 
   const createFromExample = () => {
-    open(createHome([createFloor(generateDefaultApartmentLayout(lang))]));
-    toast.success(lang === "de" ? "Beispiel-Zuhause geladen" : "Example home loaded");
+    open(
+      createHome([createFloor(generateDefaultApartmentLayout(lang))]),
+      lang === "de" ? "Beispiel-Zuhause geladen" : "Example home loaded",
+    );
   };
 
   /** Preview only -- must not touch any state (see ExportImportDialog). */
@@ -121,8 +124,10 @@ export function CreateHomeFlow({ lang }: CreateHomeFlowProps) {
     // Fresh floor/room ids: this becomes a NEW home, and importing the same
     // file twice must not leave two homes sharing room ids (see
     // withFreshIds).
-    open(createHome(withFreshIds(home.floors), home.name));
-    toast.success(lang === "de" ? "Zuhause importiert" : "Home imported");
+    open(
+      createHome(withFreshIds(home.floors), home.name),
+      lang === "de" ? "Zuhause importiert" : "Home imported",
+    );
   };
 
   return (

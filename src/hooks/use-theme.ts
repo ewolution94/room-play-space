@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { writeStorage } from "@/lib/storage";
 
 export type Theme = "light" | "dark";
 
@@ -41,7 +42,7 @@ export function useTheme() {
       root.classList.remove("dark");
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[theme]);
-    window.localStorage.setItem("planner-theme", theme);
+    writeStorage("planner-theme", theme);
   }, [theme]);
 
   // Listen to system theme changes if no manual preference is stored

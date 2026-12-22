@@ -91,6 +91,8 @@ interface MultiRoomCanvasProps {
   // every pointermove tick of a drag (only once at drag-start), same
   // convention use-room-planner.ts already uses for single-room items.
   pushRoomsHistory: () => void;
+  /** The same for a press that may become a drag: recorded once a room actually moves. */
+  pushRoomsHistoryOnChange: () => void;
   undoRooms: () => void;
   redoRooms: () => void;
   selectedRoomId: string | null;
@@ -138,6 +140,7 @@ export function MultiRoomCanvas({
   rooms,
   setRooms,
   pushRoomsHistory,
+  pushRoomsHistoryOnChange,
   undoRooms,
   redoRooms,
   selectedRoomId,
@@ -677,7 +680,7 @@ export function MultiRoomCanvas({
       if (r) startPos.set(id, { x: r.x, y: r.y });
     }
 
-    pushRoomsHistory();
+    pushRoomsHistoryOnChange();
     dragRef.current = {
       roomIds: ids,
       startX: e.clientX,

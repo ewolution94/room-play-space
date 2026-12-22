@@ -391,7 +391,7 @@ export function RoomEditor({ roomId, source, homeId }: RoomEditorProps) {
             onStagePointerUp={planner.onStagePointerUp}
             onItemPointerDown={planner.onItemPointerDown}
             onRotateHandleDown={planner.onRotateHandleDown}
-            pushHistory={planner.pushHistory}
+            pushHistoryOnChange={planner.pushHistoryOnChange}
             threeDActive={planner.threeDActive}
             setThreeDActive={planner.setThreeDActive}
             corners={planner.corners}

@@ -37,7 +37,11 @@ interface CanvasItemsProps {
 // mid-drag. Opacity gives the same tiers a visual read even when items
 // overlap: under items read as translucent/beneath, on-top and wall items
 // are nearly solid but slightly lifted.
-const LAYER_BASE_Z: Record<string, number> = { under: 1, main: 2, "on-top": 3, wall: 4 };
+// Two apart, so a selected item can rise above its own layer (+1) without covering the one on top
+// of it: a selected desk used to hide the lamp and laptop standing on it. The selection's outline
+// and rotate handle are drawn separately, over everything (SELECTION_Z). Openings are at 10-12.
+const LAYER_BASE_Z: Record<string, number> = { under: 2, main: 4, "on-top": 6, wall: 8 };
+const SELECTION_Z = 20;
 const LAYER_OPACITY: Record<string, number> = { under: 0.55, main: 1, "on-top": 0.92, wall: 0.85 };
 
 export function CanvasItems({
@@ -89,18 +93,15 @@ export function CanvasItems({
               userSelect: "none",
               transform: `rotate(${it.rotation}deg)`,
               transformOrigin: "center center",
-              // Selection wins the outline when both apply -- you need to
-              // see what you've got hold of. The slope warning still reads
-              // through via the badge below.
-              outline: isSelected
-                ? "2px solid var(--primary)"
-                : warning
-                  ? "2px dashed #ef4444"
-                  : slopeIssue
-                    ? "2px dashed #f59e0b"
-                    : undefined,
-              outlineOffset: isSelected || warning || slopeIssue ? 2 : undefined,
-              zIndex: isSelected ? baseZ + 10 : baseZ,
+              // The selection outline is drawn over this one, further down. The slope warning
+              // still reads through via the badge there.
+              outline: warning
+                ? "2px dashed #ef4444"
+                : slopeIssue
+                  ? "2px dashed #f59e0b"
+                  : undefined,
+              outlineOffset: warning || slopeIssue ? 2 : undefined,
+              zIndex: isSelected ? baseZ + 1 : baseZ,
             }}
             title={
               [
@@ -130,20 +131,6 @@ export function CanvasItems({
                 aria-hidden="true"
               >
                 <Wand2 className="h-2.5 w-2.5" strokeWidth={3} />
-              </span>
-            )}
-            {/* Available headroom, shown on the item that's currently
-                selected -- which includes the one being dragged, since a
-                drag selects it and `items` updates live, so this reads as a
-                continuous "max NNN cm here" while you move something under
-                a slope. Counter-rotated so the text stays upright on a
-                rotated item. */}
-            {slopeIssue && isSelected && (
-              <span
-                className="pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-amber-950 shadow-sm"
-                style={{ transform: `translateX(-50%) rotate(${-it.rotation}deg)` }}
-              >
-                {Math.round(slopeIssue.available)} cm · −{Math.round(slopeIssue.shortfall)} cm
               </span>
             )}
             {(() => {
@@ -193,7 +180,46 @@ export function CanvasItems({
                 </div>
               );
             })()}
-            {isSelected && selectedIds.size === 1 && (
+          </div>
+        );
+      })}
+
+      {/* The selection: outline, headroom badge and rotate handle, above every item, so what's
+          selected stays clear even under something else. Only the handle takes the pointer. */}
+      {items.map((it) => {
+        if (!selectedIds.has(it.id)) return null;
+        const slopeIssue = slopeIssues?.get(it.id);
+        return (
+          <div
+            key={`selection-${it.id}`}
+            className="pointer-events-none absolute"
+            style={{
+              left: cm(it.x),
+              top: cm(it.y),
+              width: cm(it.width),
+              height: cm(it.length),
+              transform: `rotate(${it.rotation}deg)`,
+              transformOrigin: "center center",
+              outline: "2px solid var(--primary)",
+              outlineOffset: 2,
+              zIndex: SELECTION_Z,
+            }}
+          >
+            {/* Available headroom, shown on the item that's currently
+                selected -- which includes the one being dragged, since a
+                drag selects it and `items` updates live, so this reads as a
+                continuous "max NNN cm here" while you move something under
+                a slope. Counter-rotated so the text stays upright on a
+                rotated item. */}
+            {slopeIssue && (
+              <span
+                className="pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-amber-950 shadow-sm"
+                style={{ transform: `translateX(-50%) rotate(${-it.rotation}deg)` }}
+              >
+                {Math.round(slopeIssue.available)} cm · −{Math.round(slopeIssue.shortfall)} cm
+              </span>
+            )}
+            {selectedIds.size === 1 && (
               <>
                 <div
                   className="pointer-events-none absolute left-1/2 h-6 w-px -translate-x-1/2 bg-foreground/60"
@@ -205,7 +231,7 @@ export function CanvasItems({
                     role="button"
                     aria-label={dragToRotateLabel}
                     onPointerDown={(e) => onRotateHandleDown(e, it)}
-                    className="absolute left-1/2 flex h-5 w-5 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-foreground bg-background text-foreground shadow active:cursor-grabbing pointer-coarse:-mt-2 pointer-coarse:h-9 pointer-coarse:w-9"
+                    className="pointer-events-auto absolute left-1/2 flex h-5 w-5 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-foreground bg-background text-foreground shadow active:cursor-grabbing pointer-coarse:-mt-2 pointer-coarse:h-9 pointer-coarse:w-9"
                     style={{
                       top: -34,
                       touchAction: "none",

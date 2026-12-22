@@ -37,6 +37,9 @@ import { importedRoomContents } from "@/lib/room-import";
 import { getDefaultHeight, resolveEffectiveElevation, PRESET_BY_KEY } from "@/lib/planner-presets";
 import { findHome, updateHome } from "@/lib/homes";
 import { findSingleRoom, updateSingleRoom } from "@/lib/single-rooms";
+import { scheduleSave } from "@/lib/pending-save";
+import { ITEM_PANEL_H, isInPlainSight, type Rect } from "@/lib/canvas-layout";
+import { writeStorage } from "@/lib/storage";
 import {
   DEFAULT_CEILING_HEIGHT,
   checkItemFitsUnderSlopes,
@@ -293,7 +296,8 @@ export function useRoomPlanner(
       siblings: owningFloor.rooms,
     };
   };
-  const { room: initialRoom, siblings: initialSiblings } = getInitialRoomData();
+  // Once: it reads and parses the whole store, which must not happen on every render of a drag.
+  const [{ room: initialRoom, siblings: initialSiblings }] = useState(getInitialRoomData);
 
   // Which spans of this room's walls are effectively open (auto-detected
   // touching a sibling, or an explicit override on the room itself).
@@ -365,48 +369,34 @@ export function useRoomPlanner(
   // room, every other floor of this home passes through untouched, and
   // every OTHER home is never even read (see updateHome in lib/homes.ts,
   // which also no-ops if this home was deleted in another tab).
+  // Waits for a pause (lib/pending-save.ts), so a drag is saved once, when it's let go.
   useEffect(() => {
     if (typeof window === "undefined" || !roomId) return;
-    if (source === "single") {
-      updateSingleRoom(roomId, {
-        width: roomW,
-        length: roomL,
-        items,
-        openings,
-        corners,
-        wallColors,
-        flooring,
-        ceilingHeight,
-        wallSlopes,
-      });
-      return;
-    }
-    if (!homeId) return;
-    const home = findHome(homeId);
-    if (!home) return;
-    const updatedFloors = home.floors.map((floor) => {
-      if (!floor.rooms.some((r) => r.id === roomId)) return floor;
-      return {
-        ...floor,
-        rooms: floor.rooms.map((r) =>
-          r.id === roomId
-            ? {
-                ...r,
-                width: roomW,
-                length: roomL,
-                items,
-                openings,
-                corners,
-                wallColors,
-                flooring,
-                ceilingHeight,
-                wallSlopes,
-              }
-            : r,
-        ),
-      };
+    const patch: Partial<RoomLayout> = {
+      width: roomW,
+      length: roomL,
+      items,
+      openings,
+      corners,
+      wallColors,
+      flooring,
+      ceilingHeight,
+      wallSlopes,
+    };
+    scheduleSave(`room:${roomId}`, () => {
+      if (source === "single") {
+        updateSingleRoom(roomId, patch);
+        return;
+      }
+      const home = homeId ? findHome(homeId) : null;
+      if (!homeId || !home) return;
+      const floors = home.floors.map((floor) =>
+        floor.rooms.some((r) => r.id === roomId)
+          ? { ...floor, rooms: floor.rooms.map((r) => (r.id === roomId ? { ...r, ...patch } : r)) }
+          : floor,
+      );
+      updateHome(homeId, { floors });
     });
-    updateHome(homeId, { floors: updatedFloors });
   }, [
     source,
     homeId,
@@ -496,25 +486,47 @@ export function useRoomPlanner(
       ceilingHeight,
       wallSlopes,
     };
+    // The first real change since a press (pushHistoryOnChange): now it's a step.
+    const before = pendingStepRef.current;
+    if (before && !snapshotEqual(before, stateRef.current)) {
+      pendingStepRef.current = null;
+      addStep(before);
+    }
   }, [items, openings, roomW, roomL, corners, wallColors, flooring, ceilingHeight, wallSlopes]);
 
   const historyRef = useRef<Snapshot[]>([]);
   const futureRef = useRef<Snapshot[]>([]);
   const [, forceHistoryTick] = useState(0);
+  const pendingStepRef = useRef<Snapshot | null>(null);
 
   const snapshotEqual = (a: Snapshot, b: Snapshot) => JSON.stringify(a) === JSON.stringify(b);
   // The run of changes to one setting that the last step stands for (lib/history-coalesce.ts).
   // Any other step ends it.
   const coalesceRef = useRef<CoalesceRun | null>(null);
 
-  const pushHistory = () => {
-    coalesceRef.current = null;
-    const snap: Snapshot = JSON.parse(JSON.stringify(stateRef.current));
-    const top = historyRef.current[historyRef.current.length - 1];
-    if (top && snapshotEqual(top, snap)) return;
+  const addStep = (snap: Snapshot) => {
     historyRef.current = [...historyRef.current.slice(-99), snap];
     futureRef.current = [];
     forceHistoryTick((n) => n + 1);
+  };
+
+  const pushHistory = () => {
+    coalesceRef.current = null;
+    pendingStepRef.current = null;
+    const snap: Snapshot = JSON.parse(JSON.stringify(stateRef.current));
+    const top = historyRef.current[historyRef.current.length - 1];
+    if (top && snapshotEqual(top, snap)) return;
+    addStep(snap);
+  };
+
+  /**
+   * pushHistory for a press that may become a drag: the step is only recorded once something
+   * actually changes. Recording it on the press made a plain click an undo step that did nothing
+   * and, worse, emptied Redo.
+   */
+  const pushHistoryOnChange = () => {
+    coalesceRef.current = null;
+    pendingStepRef.current = JSON.parse(JSON.stringify(stateRef.current));
   };
 
   /** pushHistory for a setting that can change many times a second: one step per run. */
@@ -561,6 +573,7 @@ export function useRoomPlanner(
   const undo = () => {
     if (!historyRef.current.length) return;
     coalesceRef.current = null;
+    pendingStepRef.current = null;
     const prev = historyRef.current[historyRef.current.length - 1];
     futureRef.current = [...futureRef.current, JSON.parse(JSON.stringify(stateRef.current))];
     historyRef.current = historyRef.current.slice(0, -1);
@@ -571,6 +584,7 @@ export function useRoomPlanner(
   const redo = () => {
     if (!futureRef.current.length) return;
     coalesceRef.current = null;
+    pendingStepRef.current = null;
     const next = futureRef.current[futureRef.current.length - 1];
     historyRef.current = [...historyRef.current, JSON.parse(JSON.stringify(stateRef.current))];
     futureRef.current = futureRef.current.slice(0, -1);
@@ -785,6 +799,31 @@ export function useRoomPlanner(
   }, [selectedIds]);
 
   // -------- Add items --------
+  /**
+   * Whether something at this spot would be in plain sight: on the visible part of the stage and
+   * clear of the floating panels, so a new item never appears underneath one.
+   */
+  const isInView = (box: Rect): boolean => {
+    const stage = stageRef.current;
+    if (!stage) return true;
+    const s = stage.getBoundingClientRect();
+    const panels = [...stage.querySelectorAll<HTMLElement>("[data-covers-plan]")].map((el) => {
+      const r = el.getBoundingClientRect();
+      const x = r.left - s.left;
+      const y = r.top - s.top;
+      // The inspector grows when the new item is selected: count the room it may take.
+      const h = el.dataset.coversPlan === "inspector" ? Math.max(r.height, ITEM_PANEL_H) : r.height;
+      return { x, y, w: r.width, h: Math.min(h, s.height - y) };
+    });
+    const spot = {
+      x: offsetX + 4 + cm(box.x),
+      y: offsetY + 4 + cm(box.y),
+      w: cm(box.w),
+      h: cm(box.h),
+    };
+    return isInPlainSight(spot, { w: s.width, h: s.height }, panels);
+  };
+
   const addPreset = (preset: Preset) => {
     const layer = preset.layer ?? "main";
     const draft: Item = {
@@ -831,7 +870,7 @@ export function useRoomPlanner(
             ? WALL_MOUNT_DEFAULT_ELEVATION
             : 0),
     };
-    const spot = findFreeSpot(draft, items, corners, collisionEnabled);
+    const spot = findFreeSpot(draft, items, corners, collisionEnabled, isInView);
     if (!spot) {
       toast.error(t.noFreeSpace);
       return;
@@ -863,7 +902,7 @@ export function useRoomPlanner(
             ? WALL_MOUNT_DEFAULT_ELEVATION
             : 0,
     };
-    const spot = findFreeSpot(draft, items, corners, collisionEnabled);
+    const spot = findFreeSpot(draft, items, corners, collisionEnabled, isInView);
     if (!spot) {
       toast.error(t.noFreeSpace);
       return;
@@ -919,7 +958,7 @@ export function useRoomPlanner(
       const newIds: string[] = [];
       for (const src of toDup) {
         const draft: Item = { ...src, id: crypto.randomUUID(), x: src.x + 20, y: src.y + 20 };
-        const spot = findFreeSpot(draft, next, corners, collisionEnabled);
+        const spot = findFreeSpot(draft, next, corners, collisionEnabled, isInView);
         if (!spot) continue;
         const added = { ...draft, x: spot.x, y: spot.y };
         next.push(added);
@@ -1270,14 +1309,12 @@ export function useRoomPlanner(
   }, []);
   const closeTour = () => {
     setTourOpen(false);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(TOUR_KEY, "1");
-    }
+    writeStorage(TOUR_KEY, "1");
   };
   /** Either answer to the offer is final: it isn't offered again. */
   const answerTourOffer = (start: boolean) => {
     setTourOffered(false);
-    window.localStorage.setItem(TOUR_KEY, "1");
+    writeStorage(TOUR_KEY, "1");
     if (start) {
       setTourStep(0);
       setTourOpen(true);
@@ -1351,7 +1388,7 @@ export function useRoomPlanner(
     for (const it of items) {
       if (ids.includes(it.id)) startPos.set(it.id, { x: it.x, y: it.y });
     }
-    pushHistory();
+    pushHistoryOnChange();
     dragRef.current = {
       mode: "move",
       ids,
@@ -1372,7 +1409,7 @@ export function useRoomPlanner(
     const centerClientY = stageRect.top + offsetY + 4 + cm(item.y + item.length / 2);
     const startAngle =
       (Math.atan2(e.clientY - centerClientY, e.clientX - centerClientX) * 180) / Math.PI;
-    pushHistory();
+    pushHistoryOnChange();
     dragRef.current = {
       mode: "rotate",
       id: item.id,
@@ -1904,7 +1941,7 @@ export function useRoomPlanner(
     onStagePointerDown,
     onStagePointerMove,
     onStagePointerUp,
-    pushHistory,
+    pushHistoryOnChange,
     corners,
     setCorners,
     wallColors,

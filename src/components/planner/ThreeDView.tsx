@@ -5,7 +5,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import type { Item, KitModel, Opening, Point, PresetMaterial, RoomFlooring } from "@/types/planner";
 import type { TranslationStrings } from "@/lib/planner-translations";
-import { readableText } from "@/lib/planner-math";
 import { getDefaultHeight, resolveEffectiveElevation, PRESET_BY_KEY } from "@/lib/planner-presets";
 import { resolveRenderMode, computeModelScale, KIT_MODEL_UNIT_SCALE } from "@/lib/kit-models";
 import { generateProceduralParts, type ProceduralPart } from "@/lib/procedural-models";
@@ -583,12 +582,42 @@ function buildProceduralGroup(
   return group;
 }
 
+const LABEL_HEIGHT_CM = 10;
+const LABEL_GAP_CM = 12;
+
+/** An item's name on a small pill that always faces the camera and shows through walls. */
+function buildLabelSprite(text: string, isDark: boolean): THREE.Sprite {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d")!;
+  const font = "600 40px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = font;
+  canvas.width = Math.ceil(ctx.measureText(text).width) + 48;
+  canvas.height = 68;
+  // Setting the size resets the context.
+  ctx.font = font;
+  ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.9)";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, canvas.width, canvas.height, 34);
+  ctx.fill();
+  ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
+  sprite.scale.set((LABEL_HEIGHT_CM * canvas.width) / canvas.height, LABEL_HEIGHT_CM, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: ThreeDViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // View settings state
-  const [showNames, setShowNames] = useState(true);
+  // Off to begin with: names over every item crowd the view it opens on.
+  const [showNames, setShowNames] = useState(false);
   const [wallFadeOpacity, setWallFadeOpacity] = useState(0.25);
   const [sunlightEnabled, setSunlightEnabled] = useState(true);
   const [sunlightAngle, setSunlightAngle] = useState(45);
@@ -1922,13 +1951,12 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
         }
 
         // Top face material -- a canvas-textured material carrying the
-        // item's color, procedural detail, selection border and name/dims
-        // label. Built once and then dropped into the right material slot
+        // item's color, procedural detail and selection border.
+        // Built once and then dropped into the right material slot
         // for whichever geometry this item uses: index 2 of 6 for a box
         // (+x,-x,+y,-y,+z,-z groups), or index 1 of 3 for a cylinder
         // (side, top, bottom groups) -- see THREE.CylinderGeometry's default
         // material grouping.
-        const textCol = readableText(it.color);
         const topMat = new THREE.MeshStandardMaterial({
           roughness,
           metalness,
@@ -2062,28 +2090,6 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
             ctx.strokeStyle = "#a855f7";
             ctx.lineWidth = Math.max(4, Math.min(canvasW, canvasH) * 0.04);
             ctx.strokeRect(0, 0, canvasW, canvasH);
-          }
-
-          // Draw text labels if enabled
-          if (showNames) {
-            ctx.fillStyle = textCol;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-
-            const minDim = Math.min(canvasW, canvasH);
-            const titleSize = Math.max(12, Math.round(minDim * 0.11));
-            const subSize = Math.max(9, Math.round(minDim * 0.08));
-
-            ctx.font = `bold ${titleSize}px sans-serif`;
-            const nameY = canvasH * 0.42;
-            const dimY = canvasH * 0.62;
-
-            ctx.fillText(it.name, canvasW / 2, nameY);
-
-            ctx.font = `500 ${subSize}px sans-serif`;
-            ctx.fillStyle =
-              textCol === "#fff" ? "rgba(255, 255, 255, 0.75)" : "rgba(17, 17, 17, 0.7)";
-            ctx.fillText(`${it.width} × ${it.length}`, canvasW / 2, dimY);
           }
         }
 
@@ -2318,15 +2324,21 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
       if (!containerRef.current) return;
       const w = containerRef.current.clientWidth;
       const h = containerRef.current.clientHeight;
+      if (w === 0 || h === 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      // Resizing clears the canvas; drawn again before this frame is shown.
+      renderer.render(scene, camera);
     };
-    window.addEventListener("resize", handleResize);
+    // The container, not the window: turning a phone resizes the window first and lays the page
+    // out afterwards, so a window listener measures the old size.
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
     // --- Cleanup ---
     return () => {
-      window.removeEventListener("resize", handleResize);
+      resizeObserver.disconnect();
       cancelAnimationFrame(animationFrameId);
 
       scene.traverse((obj) => {
@@ -2365,7 +2377,6 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
   }, [
     rooms,
     selectedIds,
-    showNames,
     isDark,
     sceneBounds,
     sunlightAngle,
@@ -2373,9 +2384,55 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
     kitModelVersion,
     showFlooring,
     showCeiling,
+    // showNames deliberately NOT here: labels are their own effect (below), like the lights.
     // lightingEnabled/lightsOff deliberately NOT here -- see the separate
     // "Toggleable Light Sources" effect right below, which handles those
     // without rebuilding this entire (expensive) scene.
+  ]);
+
+  // --- Item labels ---
+  // Names floating over the items, whatever they're drawn as. They used to be painted on the top
+  // of the plain boxes only, so for everything with a model the checkbox did nothing. Attached to
+  // the scene the main effect built (sceneRef) and rebuilt with it, without rebuilding it.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !showNames) return;
+    const { centerX, centerZ } = sceneBounds;
+    const group = new THREE.Group();
+    for (const room of rooms) {
+      for (const it of room.items) {
+        const top =
+          resolveEffectiveElevation(it, room.items) +
+          (it.height ?? getDefaultHeight(it.icon, it.kind));
+        const label = buildLabelSprite(it.name, isDark);
+        label.position.set(
+          room.x + it.x + it.width / 2 - centerX,
+          top + LABEL_GAP_CM,
+          room.y + it.y + it.length / 2 - centerZ,
+        );
+        group.add(label);
+      }
+    }
+    scene.add(group);
+    return () => {
+      scene.remove(group);
+      for (const label of group.children as THREE.Sprite[]) {
+        label.material.map?.dispose();
+        label.material.dispose();
+      }
+    };
+  }, [
+    rooms,
+    showNames,
+    isDark,
+    sceneBounds,
+    // Not used here, but each of these makes the main effect build a new scene to attach to.
+    selectedIds,
+    sunlightAngle,
+    sunlightEnabled,
+    kitModelVersion,
+    showFlooring,
+    showCeiling,
   ]);
 
   // --- Toggleable Light Sources ---
@@ -2598,7 +2655,6 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
   }, [
     rooms,
     selectedIds,
-    showNames,
     isDark,
     sceneBounds,
     sunlightAngle,
@@ -2778,9 +2834,12 @@ export function ThreeDView({ t, lang, rooms, selectedIds, isDark = false }: Thre
   return (
     <div
       ref={containerRef}
-      className="w-full h-full relative overflow-hidden bg-slate-50/50 rounded-lg"
+      // Pinned to the stage rather than h-full: upright on a phone the stage's height comes from
+      // flex, which a percentage can't be measured against.
+      className="absolute inset-0 overflow-hidden bg-slate-50/50 rounded-lg"
     >
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      {/* Out of the flow, so its fixed pixel size never holds the container open. */}
+      <canvas ref={canvasRef} className="absolute inset-0 block" />
 
       {isMobileViewOnly ? (
         <Drawer open={mobileControlsOpen} onOpenChange={setMobileControlsOpen}>

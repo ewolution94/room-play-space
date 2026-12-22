@@ -31,7 +31,7 @@ interface CanvasOpeningsProps {
   ceilingHeight: number;
   scale: number;
   cm: (val: number) => number;
-  pushHistory: () => void;
+  pushHistoryOnChange: () => void;
   lang: string;
   selectedOpeningId: string | null;
   setSelectedOpeningId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -61,7 +61,7 @@ export function CanvasOpenings({
   ceilingHeight,
   scale,
   cm,
-  pushHistory,
+  pushHistoryOnChange,
   lang,
   selectedOpeningId,
   setSelectedOpeningId,
@@ -98,7 +98,7 @@ export function CanvasOpenings({
               viewOnly={viewOnly}
               hitPad={coarse ? 12 : 4}
               onSelect={() => setSelectedOpeningId(o.id)}
-              pushHistory={pushHistory}
+              pushHistoryOnChange={pushHistoryOnChange}
               setOpenings={setOpenings}
               fitsAt={fitsAt}
               buildable={fitsAt(openings, o)}
@@ -154,7 +154,7 @@ export function CanvasOpenings({
           transformOrigin: "center center",
           cursor: "move",
           touchAction: "none",
-          zIndex: isSelected ? 12 : 5,
+          zIndex: isSelected ? 12 : 10,
           background: "transparent",
         };
 
@@ -270,7 +270,7 @@ export function CanvasOpenings({
 
           const target = e.currentTarget;
           target.setPointerCapture(e.pointerId);
-          pushHistory();
+          pushHistoryOnChange();
 
           const stageEl = document.getElementById("tour-canvas");
           if (!stageEl) return;
@@ -433,7 +433,7 @@ function RoofWindowOnPlan({
   viewOnly,
   hitPad,
   onSelect,
-  pushHistory,
+  pushHistoryOnChange,
   setOpenings,
   fitsAt,
   buildable,
@@ -449,7 +449,7 @@ function RoofWindowOnPlan({
   viewOnly?: boolean;
   hitPad: number;
   onSelect: () => void;
-  pushHistory: () => void;
+  pushHistoryOnChange: () => void;
   setOpenings: React.Dispatch<React.SetStateAction<Opening[]>>;
   fitsAt: (prev: Opening[], moved: Opening) => boolean;
   /** Whether it can be built where it is now: only then is a drag held to that. */
@@ -483,7 +483,7 @@ function RoofWindowOnPlan({
     } catch {
       // Synthetic pointers (tests) can't be captured; real ones always can.
     }
-    pushHistory();
+    pushHistoryOnChange();
     const stageEl = document.getElementById("tour-canvas");
     if (!stageEl) return;
     const rect = stageEl.getBoundingClientRect();
@@ -543,7 +543,7 @@ function RoofWindowOnPlan({
           transform: `translate(-50%, -50%) rotate(${thetaDeg}deg)`,
           cursor: "move",
           touchAction: "none",
-          zIndex: isSelected ? 12 : 5,
+          zIndex: isSelected ? 12 : 10,
         }}
       >
         <div

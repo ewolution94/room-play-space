@@ -26,7 +26,7 @@ import type {
   ExportPreviewData,
   ImportValidationResult,
 } from "@/types/planner";
-import { sanitizeFilenameForDownload } from "@/lib/export-filename";
+import { downloadJson } from "@/lib/download";
 
 interface ExportImportDialogProps {
   lang: Lang;
@@ -228,15 +228,7 @@ export function ExportImportDialog({
 
   const handleDownload = () => {
     if (!exportPreview) return;
-    const blob = new Blob([JSON.stringify(exportPreview.json, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = sanitizeFilenameForDownload(exportFilename || exportPreview.filename);
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(exportFilename || exportPreview.filename, exportPreview.json);
     onOpenChange(false);
   };
 

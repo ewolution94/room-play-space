@@ -140,10 +140,17 @@ Everything is in `localStorage` — no account, no server, no sync. The keys:
 | `planner-custom-catalog-v1`  | "My Own Catalog" saved items.                   |
 | `planner-settings-v1`        | Language, default view/zoom, collision default. |
 | `planner-theme`              | Light/dark.                                     |
+| `planner-unreadable-v1`      | Text of a store that couldn't be parsed, kept.  |
 
 Two older key generations (`planner-multi-floors`, `planner-multi-rooms`) are
 still read as migration sources, so a returning user's old layouts are picked
 up rather than lost. Migration is non-destructive — see `src/lib/homes.ts`.
+
+Entries are read one by one (`src/lib/saved-data.ts`): a damaged room doesn't
+hide the others, stays in the store through every save, and is reported on the
+dashboard, where it can be downloaded or removed. Saves wait for a pause
+(`src/lib/pending-save.ts`), and one that fails says so with a copy to download
+(`src/lib/storage.ts`).
 
 Every room, floor and home can be exported to JSON and imported back, which
 is the intended way to move between browsers or devices.

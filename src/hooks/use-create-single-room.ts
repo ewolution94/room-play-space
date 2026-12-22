@@ -19,7 +19,8 @@ export function useCreateSingleRoom() {
 
   return useCallback(
     (room: RoomLayout) => {
-      addSingleRoom(room);
+      // Not saved (storage full): SaveFailedNotice says so, and there's no room to open.
+      if (!addSingleRoom(room)) return;
       // No tour suppression here any more: a first-time visitor is offered
       // the tour in a small card in the room (useRoomPlanner), which doesn't
       // cover what they just built the way the old full-screen auto-open did.

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { CustomCatalogItem, ItemLayer, Preset } from "@/types/planner";
 import { COLOR_REGEX } from "@/lib/planner-schema";
+import { entriesToKeep, readEntries, withUnreadable } from "@/lib/saved-data";
+import { saveOrReport, type Backup } from "@/lib/storage";
+import { buildExportFilename } from "@/lib/export-filename";
 import { PRESETS, PRESET_BY_KEY } from "@/lib/planner-presets";
 import { IKEA_CATALOG } from "@/lib/ikea-catalog";
 
@@ -12,7 +15,7 @@ import { IKEA_CATALOG } from "@/lib/ikea-catalog";
  * localStorage, so only the user-editable "My Catalog" list lives here.
  */
 
-const CUSTOM_CATALOG_KEY = "planner-custom-catalog-v1";
+export const CUSTOM_CATALOG_KEY = "planner-custom-catalog-v1";
 
 export const customCatalogItemSchema = z.object({
   id: z.string(),
@@ -38,26 +41,28 @@ export const customCatalogItemSchema = z.object({
 // planner-schema.ts).
 export const customCatalogArraySchema = customCatalogItemSchema.array().max(500);
 
-/** Reads the user's saved catalog from localStorage. Never throws -- a
- * missing, corrupted, or invalid-shape value is treated as "no catalog yet"
- * rather than surfacing an error, since losing this is recoverable (the user
- * just re-saves items) and this is read on every render of the My Catalog
- * tab. */
+/** A stored catalog entry, or null when it isn't one. */
+export function readCatalogItem(v: unknown): CustomCatalogItem | null {
+  const parsed = customCatalogItemSchema.safeParse(v);
+  return parsed.success ? (parsed.data as CustomCatalogItem) : null;
+}
+
+/** Reads the user's saved catalog from localStorage. Never throws; entries that can't be read are
+ * left out here and kept in the store (lib/saved-data.ts). */
 export function loadCustomCatalog(): CustomCatalogItem[] {
   if (typeof window === "undefined") return [];
-  const raw = window.localStorage.getItem(CUSTOM_CATALOG_KEY);
-  if (!raw) return [];
-  try {
-    const parsed = customCatalogArraySchema.safeParse(JSON.parse(raw));
-    return parsed.success ? (parsed.data as CustomCatalogItem[]) : [];
-  } catch {
-    return [];
-  }
+  const saved = readEntries(CUSTOM_CATALOG_KEY);
+  if (!Array.isArray(saved)) return [];
+  return saved.map(readCatalogItem).filter((i): i is CustomCatalogItem => i !== null);
 }
 
 export function saveCustomCatalog(items: CustomCatalogItem[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(CUSTOM_CATALOG_KEY, JSON.stringify(items));
+  const backup = (): Backup => ({ filename: buildExportFilename("my-catalog"), json: items });
+  const stored = entriesToKeep(CUSTOM_CATALOG_KEY, backup);
+  if (stored === false) return;
+  const all = withUnreadable(stored, items, readCatalogItem);
+  saveOrReport(CUSTOM_CATALOG_KEY, JSON.stringify(all), backup);
 }
 
 export function createCustomCatalogItem(

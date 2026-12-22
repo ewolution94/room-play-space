@@ -1,5 +1,6 @@
 import type { LastActiveTarget, Lang, PlannerSettings, PlannerView } from "@/types/planner";
 import { findHomeIdForRoom, loadActiveHomeId, loadHomes } from "@/lib/homes";
+import { writeStorage } from "@/lib/storage";
 
 const SETTINGS_KEY = "planner-settings-v1";
 const LEGACY_LANG_KEY = "planner-lang";
@@ -108,5 +109,5 @@ export function loadSettings(): PlannerSettings {
 
 export function saveSettings(settings: PlannerSettings): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  writeStorage(SETTINGS_KEY, JSON.stringify(settings));
 }

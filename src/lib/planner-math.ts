@@ -632,8 +632,11 @@ export function findFreeSpot(
   others: Item[],
   corners: Point[],
   collisionEnabled = true,
+  /** Spots that pass are tried first (e.g. not under a floating panel); any other is second best. */
+  prefer?: (box: { x: number; y: number; w: number; h: number }) => boolean,
 ): { x: number; y: number } | null {
   const step = 10;
+  let secondBest: Point | null = null;
   // Scans the bounding box of the room's own polygon (for a plain rectangle,
   // the same range as the old 4-indexed-corner formula); every candidate goes
   // through clampPos, which keeps it on a polygon room's real floor.
@@ -649,9 +652,13 @@ export function findFreeSpot(
     for (let x = leftBound; x <= rightBound; x += step) {
       const c = clampPos(item, corners, x, y);
       const candidate = { ...item, x: c.x, y: c.y };
-      if (!collidesWithOthers(candidate, others, undefined, true)) return c;
+      if (secondBest && prefer && !prefer({ ...c, w: item.width, h: item.length })) continue;
+      if (collidesWithOthers(candidate, others, undefined, true)) continue;
+      if (!prefer || prefer({ ...c, w: item.width, h: item.length })) return c;
+      secondBest = c;
     }
   }
+  if (secondBest) return secondBest;
   // If collision is disabled and we couldn't find a free spot, just return a clamped default position (e.g. center)
   if (!collisionEnabled) {
     return clampPos(item, corners, (leftBound + rightBound) / 2, (topBound + bottomBound) / 2);

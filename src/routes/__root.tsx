@@ -12,6 +12,7 @@ import {
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { SaveFailedNotice } from "@/components/SaveFailedNotice";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { THEME_COLOR } from "@/hooks/use-theme";
 import { isRedirectGate, loadCensus } from "@/lib/census";
@@ -216,6 +217,7 @@ function RootComponent() {
       <TooltipProvider delayDuration={150}>
         <Outlet />
         <Toaster />
+        <SaveFailedNotice />
       </TooltipProvider>
     </QueryClientProvider>
   );

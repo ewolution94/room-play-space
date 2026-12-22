@@ -87,3 +87,24 @@ export function nudgeInspectorPos(
 export function inspectorMaxHeight(y: number): string {
   return `max(${INSPECTOR_MIN_HEIGHT}px, calc(100% - ${Math.round(y)}px - ${STAGE_BOTTOM_SAFE_ZONE}px))`;
 }
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** About how tall the Inspector is with one item selected, in px. */
+export const ITEM_PANEL_H = 490;
+
+/** Whether `spot` lies fully on a stage of this size without touching any of the panels over it. */
+export function isInPlainSight(spot: Rect, stage: { w: number; h: number }, panels: Rect[]) {
+  if (spot.x < 0 || spot.y < 0 || spot.x + spot.w > stage.w || spot.y + spot.h > stage.h) {
+    return false;
+  }
+  return !panels.some(
+    (p) =>
+      spot.x < p.x + p.w && spot.x + spot.w > p.x && spot.y < p.y + p.h && spot.y + spot.h > p.y,
+  );
+}

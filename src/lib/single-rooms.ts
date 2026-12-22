@@ -1,5 +1,8 @@
 import type { RoomLayout } from "@/types/planner";
-import { isRoomLayoutArray } from "@/lib/floors";
+import { roomBackup } from "@/lib/backup";
+import { flushPendingSaves } from "@/lib/pending-save";
+import { entriesToKeep, readEntries, readRoom, withUnreadable } from "@/lib/saved-data";
+import { saveOrReport } from "@/lib/storage";
 
 /**
  * Standalone single-room persistence -- the storage half of keeping
@@ -39,20 +42,23 @@ export const SINGLE_ROOMS_KEY = "planner-single-rooms";
  */
 export function loadSingleRooms(): RoomLayout[] {
   if (typeof window === "undefined") return [];
-  const saved = window.localStorage.getItem(SINGLE_ROOMS_KEY);
-  if (!saved) return [];
-  try {
-    const parsed = JSON.parse(saved);
-    if (isRoomLayoutArray(parsed)) return parsed;
-  } catch (e) {
-    console.error("Failed to parse saved single rooms", e);
-  }
-  return [];
+  flushPendingSaves();
+  const saved = readEntries(SINGLE_ROOMS_KEY);
+  if (!Array.isArray(saved)) return [];
+  return saved.map(readRoom).filter((r): r is RoomLayout => r !== null);
 }
 
-export function saveSingleRooms(rooms: RoomLayout[]): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(SINGLE_ROOMS_KEY, JSON.stringify(rooms));
+/**
+ * Writes the rooms, putting back whatever in the store couldn't be read (lib/saved-data.ts).
+ * False when it didn't go through, which is reported with `changed` as the copy to download.
+ */
+export function saveSingleRooms(rooms: RoomLayout[], changed?: RoomLayout): boolean {
+  if (typeof window === "undefined") return false;
+  const backup = () => (changed ? roomBackup(changed) : null);
+  const stored = entriesToKeep(SINGLE_ROOMS_KEY, backup);
+  if (stored === false) return false;
+  const all = withUnreadable(stored, rooms, readRoom);
+  return saveOrReport(SINGLE_ROOMS_KEY, JSON.stringify(all), backup);
 }
 
 export function findSingleRoom(roomId: string): RoomLayout | null {
@@ -66,8 +72,9 @@ export function findSingleRoom(roomId: string): RoomLayout | null {
  * rooms, which is meaningless here and would leave a standalone room
  * carrying an arbitrary grid coordinate into any later export.
  */
-export function addSingleRoom(room: RoomLayout): void {
-  saveSingleRooms([...loadSingleRooms(), { ...room, x: 0, y: 0, rotation: 0 }]);
+export function addSingleRoom(room: RoomLayout): boolean {
+  const added = { ...room, x: 0, y: 0, rotation: 0 };
+  return saveSingleRooms([...loadSingleRooms(), added], added);
 }
 
 /**
@@ -78,8 +85,13 @@ export function addSingleRoom(room: RoomLayout): void {
  */
 export function updateSingleRoom(roomId: string, patch: Partial<RoomLayout>): void {
   const rooms = loadSingleRooms();
-  if (!rooms.some((r) => r.id === roomId)) return;
-  saveSingleRooms(rooms.map((r) => (r.id === roomId ? { ...r, ...patch } : r)));
+  const room = rooms.find((r) => r.id === roomId);
+  if (!room) return;
+  const changed = { ...room, ...patch };
+  saveSingleRooms(
+    rooms.map((r) => (r.id === roomId ? changed : r)),
+    changed,
+  );
 }
 
 export function removeSingleRoom(roomId: string): void {

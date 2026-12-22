@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   HOMES_KEY,
   ACTIVE_HOME_ID_KEY,
-  isHomeArray,
   loadHomes,
   saveHomes,
   createHome,
@@ -74,27 +73,6 @@ function makeRoom(overrides: Partial<RoomLayout> = {}): RoomLayout {
 function makeFloor(id: string, rooms: RoomLayout[] = []): Floor {
   return { id, name: null, rooms };
 }
-
-describe("isHomeArray", () => {
-  test("accepts an empty array -- an empty store is a real saved state", () => {
-    // The single most important assertion in this file. Requiring length > 0
-    // is what made deleted floors resurrect on every load, twice.
-    assert.equal(isHomeArray([]), true);
-  });
-
-  test("accepts well-formed homes, with or without a custom name", () => {
-    assert.equal(isHomeArray([{ id: "a", name: null, floors: [] }]), true);
-    assert.equal(isHomeArray([{ id: "a", name: "Flat", floors: [] }]), true);
-  });
-
-  test("rejects shapes that aren't ours", () => {
-    assert.equal(isHomeArray(null), false);
-    assert.equal(isHomeArray({}), false);
-    assert.equal(isHomeArray([{ id: "a", name: null }]), false, "no floors array");
-    assert.equal(isHomeArray([{ name: null, floors: [] }]), false, "no id");
-    assert.equal(isHomeArray([{ id: 1, name: null, floors: [] }]), false, "non-string id");
-  });
-});
 
 describe("loadHomes -- migration", () => {
   test("returns null when no generation has anything saved", () => {

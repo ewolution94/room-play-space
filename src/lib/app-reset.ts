@@ -22,6 +22,8 @@
  *   data.)
  */
 
+import { cancelPendingSaves } from "@/lib/pending-save";
+
 export const APP_STORAGE_PREFIX = "planner-";
 
 /**
@@ -63,6 +65,7 @@ export function resetAppStorage(storage: Storage): number {
  */
 export function resetApp(): number {
   if (typeof window === "undefined") return 0;
+  cancelPendingSaves();
   const removed = resetAppStorage(window.localStorage);
   window.location.href = "/";
   return removed;

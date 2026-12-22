@@ -17,6 +17,7 @@ import {
 } from "@/components/dashboard/CreateOptionButton";
 import { RecentlyOpened } from "@/components/dashboard/RecentlyOpened";
 import { SingleRoomsList } from "@/components/dashboard/SingleRoomsList";
+import { UnreadableNotice } from "@/components/dashboard/UnreadableNotice";
 import { HomesList } from "@/components/dashboard/HomesList";
 import { IkeaRoomWizard } from "@/components/room-creation/IkeaRoomWizard";
 import { SettingsDialog } from "@/components/planner/SettingsDialog";
@@ -140,6 +141,8 @@ export function Dashboard({ settings, updateSettings, theme, toggleTheme }: Dash
       </header>
 
       <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8">
+        <UnreadableNotice lang={lang} />
+
         {/* First thing on the page: for a returning user, resuming is
             almost always what they came to do. */}
         <RecentlyOpened lang={lang} lastActive={settings.lastActive} />

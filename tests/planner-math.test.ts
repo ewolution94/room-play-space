@@ -729,6 +729,18 @@ describe("rectilinearPolygonSpanRects", () => {
 });
 
 describe("findFreeSpot", () => {
+  test("prefers a spot that's in view, and takes any other when none is", () => {
+    const item = makeItem({ width: 50, length: 50 });
+    const corners = roomCorners(400, 400);
+    // As if a floating panel covered the left half.
+    const spot = findFreeSpot(item, [], corners, true, (box) => box.x >= 200);
+    assert.ok(spot && spot.x >= 200);
+    assert.deepEqual(
+      findFreeSpot(item, [], corners, true, () => false),
+      findFreeSpot(item, [], corners),
+    );
+  });
+
   test("returns the item's own area when the room is empty", () => {
     const item = makeItem({ width: 50, length: 50 });
     const spot = findFreeSpot(item, [], roomCorners(300, 300));

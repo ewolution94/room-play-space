@@ -38,7 +38,7 @@ export function CanvasRuler({
       className="pointer-events-none absolute inset-0 text-foreground"
       width={roomPxW}
       height={roomPxL}
-      style={{ overflow: "visible", zIndex: 6 }}
+      style={{ overflow: "visible", zIndex: 13 }}
     >
       <line
         x1={ax}

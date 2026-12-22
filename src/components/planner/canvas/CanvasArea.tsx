@@ -87,7 +87,7 @@ export function CanvasArea({
   onStagePointerUp,
   onItemPointerDown,
   onRotateHandleDown,
-  pushHistory,
+  pushHistoryOnChange,
   threeDActive,
   setThreeDActive,
   corners,
@@ -661,7 +661,7 @@ export function CanvasArea({
                         ? undefined
                         : {
                             scale,
-                            start: pushHistory,
+                            start: pushHistoryOnChange,
                             move: (wallKey, id, position) =>
                               roofActions.updateDormer(
                                 wallKey,
@@ -686,7 +686,7 @@ export function CanvasArea({
                   ceilingHeight={ceilingHeight}
                   scale={scale}
                   cm={cm}
-                  pushHistory={pushHistory}
+                  pushHistoryOnChange={pushHistoryOnChange}
                   lang={lang}
                   selectedOpeningId={selectedOpeningId}
                   setSelectedOpeningId={setSelectedOpeningId}
@@ -859,6 +859,7 @@ export function CanvasArea({
                     onMouseUp={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
                     onTouchStart={(e) => e.stopPropagation()}
+                    data-covers-plan=""
                     className={`absolute top-3 right-3 z-50 pointer-events-auto w-52 flex flex-col gap-2 rounded-xl border border-border/40 bg-background/85 backdrop-blur-md p-3 shadow-md select-none text-[11px] text-foreground animate-in fade-in slide-in-from-top-1 duration-200 ${narrowOptionsOpen ? "max-lg:top-14" : "max-lg:hidden"}`}
                   >
                     <div className="flex items-center justify-between font-semibold border-b border-border/20 pb-1.5 text-[11.5px] text-primary">
@@ -1080,6 +1081,7 @@ export function CanvasArea({
             // rather than part of it, so the stage's wheel-to-zoom handler
             // leaves scrolling in here alone (see use-room-planner.ts).
             data-stage-overlay=""
+            data-covers-plan="inspector"
             className="absolute z-40 flex w-72 flex-col pointer-events-auto animate-in fade-in slide-in-from-bottom-2 duration-200"
             style={{
               left: 0,

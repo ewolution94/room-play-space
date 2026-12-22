@@ -1,11 +1,10 @@
 import type { Floor, Home, Lang, RoomLayout } from "@/types/planner";
-import {
-  createFloor,
-  isRoomLayoutArray,
-  MULTI_FLOORS_KEY,
-  parseImportedFloors,
-} from "@/lib/floors";
+import { createFloor, MULTI_FLOORS_KEY, parseImportedFloors } from "@/lib/floors";
 import { homeImportSchema } from "@/lib/planner-schema";
+import { homeBackup } from "@/lib/backup";
+import { flushPendingSaves } from "@/lib/pending-save";
+import { entriesToKeep, homesWithUnreadable, readEntries, readHome } from "@/lib/saved-data";
+import { saveOrReport, writeStorage } from "@/lib/storage";
 
 /**
  * Home persistence + migration.
@@ -26,7 +25,7 @@ import { homeImportSchema } from "@/lib/planner-schema";
  *
  * The one rule that matters most here, learned the hard way twice (see
  * docs/LEARNINGS.md): **an empty collection is a legitimate saved state.**
- * `isHomeArray` deliberately accepts `[]`. The previous generation of this
+ * `loadHomes` returns a saved `[]` as `[]`. The previous generation of this
  * code required a non-empty array, so a deliberately-emptied store was
  * judged invalid, fell through to the legacy branch, and re-saved the old
  * data on every single load -- which made deleting your last floor
@@ -51,44 +50,6 @@ export const ACTIVE_FLOOR_BY_HOME_KEY = "planner-active-floor-by-home-v1";
 const LEGACY_FLOORS_KEY = MULTI_FLOORS_KEY;
 /** Pre-floors key, the legacy of the legacy. */
 const LEGACY_ROOMS_KEY = "planner-multi-rooms";
-
-/**
- * Shallow "is this our own previously-saved data" guard -- the same class of
- * check as isRoomLayoutArray in lib/floors.ts, and for the same reason: this
- * only ever reads back what this app wrote itself. User-supplied *files* go
- * through planner-schema.ts's far stricter zod schemas instead.
- *
- * No `length > 0` check, on purpose. See the module comment.
- */
-export function isHomeArray(v: unknown): v is Home[] {
-  return (
-    Array.isArray(v) &&
-    v.every((h: Record<string, unknown>) => {
-      return (
-        h &&
-        typeof h === "object" &&
-        typeof h.id === "string" &&
-        (h.name === null || typeof h.name === "string") &&
-        Array.isArray(h.floors)
-      );
-    })
-  );
-}
-
-function isFloorArray(v: unknown): v is Floor[] {
-  return (
-    Array.isArray(v) &&
-    v.every((f: Record<string, unknown>) => {
-      return (
-        f &&
-        typeof f === "object" &&
-        typeof f.id === "string" &&
-        (f.name === null || typeof f.name === "string") &&
-        Array.isArray(f.rooms)
-      );
-    })
-  );
-}
 
 /**
  * Position-based default name, same convention as defaultFloorName. Unlike
@@ -137,63 +98,56 @@ export function countItems(home: Home): number {
 export function loadHomes(): Home[] | null {
   if (typeof window === "undefined") return null;
 
-  const saved = window.localStorage.getItem(HOMES_KEY);
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved);
-      if (isHomeArray(parsed)) return parsed;
-    } catch (e) {
-      console.error("Failed to parse saved homes", e);
-    }
-  }
+  flushPendingSaves();
+
+  // Each home, floor and room is judged on its own (lib/saved-data.ts). User-supplied *files* go
+  // through planner-schema.ts's far stricter zod schemas instead.
+  const readable = (entries: unknown[]) =>
+    entries.map(readHome).filter((h): h is Home => h !== null);
+  const saved = readEntries(HOMES_KEY);
+  if (Array.isArray(saved)) return readable(saved);
 
   // Reaching here means the current key is absent or unparseable -- never
   // that it holds a deliberately-empty store. Migrating on an empty-but-
   // present store is precisely what used to resurrect deleted floors.
-  const legacyFloors = window.localStorage.getItem(LEGACY_FLOORS_KEY);
-  if (legacyFloors) {
-    try {
-      const parsed = JSON.parse(legacyFloors);
-      if (isFloorArray(parsed)) {
-        // An empty building migrates to zero homes, not to one empty home:
-        // "I deleted everything" has to survive the migration intact.
-        const migrated = parsed.length > 0 ? [createHome(parsed)] : [];
-        saveHomes(migrated);
-        return migrated;
-      }
-    } catch (e) {
-      console.error("Failed to migrate floors into a home", e);
-    }
+  const legacyFloors = readEntries(LEGACY_FLOORS_KEY);
+  if (Array.isArray(legacyFloors)) {
+    // An empty building migrates to zero homes, not to one empty home:
+    // "I deleted everything" has to survive the migration intact. Migrated as stored, damaged
+    // entries included, so those are kept and reported like any others.
+    const migrated = legacyFloors.length > 0 ? [createHome(legacyFloors as Floor[])] : [];
+    saveHomes(migrated);
+    return readable(migrated);
   }
 
-  const legacyRooms = window.localStorage.getItem(LEGACY_ROOMS_KEY);
-  if (legacyRooms) {
-    try {
-      const parsed = JSON.parse(legacyRooms);
-      if (isRoomLayoutArray(parsed)) {
-        const migrated = [createHome([createFloor(parsed)])];
-        saveHomes(migrated);
-        return migrated;
-      }
-    } catch (e) {
-      console.error("Failed to migrate legacy rooms layout into a home", e);
-    }
+  const legacyRooms = readEntries(LEGACY_ROOMS_KEY);
+  if (Array.isArray(legacyRooms)) {
+    const migrated = [createHome([createFloor(legacyRooms as RoomLayout[])])];
+    saveHomes(migrated);
+    return readable(migrated);
   }
 
   return null;
 }
 
-export function saveHomes(homes: Home[]): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(HOMES_KEY, JSON.stringify(homes));
+/**
+ * Writes the homes, putting back whatever in the store couldn't be read. False when it didn't go
+ * through, which is reported with `changed` as the copy to download.
+ */
+export function saveHomes(homes: Home[], changed?: Home): boolean {
+  if (typeof window === "undefined") return false;
+  const backup = () => (changed ? homeBackup(changed) : null);
+  const stored = entriesToKeep(HOMES_KEY, backup);
+  if (stored === false) return false;
+  return saveOrReport(HOMES_KEY, JSON.stringify(homesWithUnreadable(stored, homes)), backup);
 }
 
 export function findHome(homeId: string): Home | null {
   return (loadHomes() ?? []).find((h) => h.id === homeId) ?? null;
 }
 
-export function addHome(home: Home): void {
-  saveHomes([...(loadHomes() ?? []), home]);
+export function addHome(home: Home): boolean {
+  return saveHomes([...(loadHomes() ?? []), home], home);
 }
 
 /** No-ops on an unknown id, for the same reason updateSingleRoom does: the
@@ -201,8 +155,13 @@ export function addHome(home: Home): void {
  * in another tab must not be resurrected by the next keystroke. */
 export function updateHome(homeId: string, patch: Partial<Home>): void {
   const homes = loadHomes();
-  if (!homes || !homes.some((h) => h.id === homeId)) return;
-  saveHomes(homes.map((h) => (h.id === homeId ? { ...h, ...patch } : h)));
+  const home = homes?.find((h) => h.id === homeId);
+  if (!homes || !home) return;
+  const changed = { ...home, ...patch };
+  saveHomes(
+    homes.map((h) => (h.id === homeId ? changed : h)),
+    changed,
+  );
 }
 
 export function removeHome(homeId: string): void {
@@ -232,7 +191,7 @@ export function loadActiveHomeId(homes: Home[]): string {
 
 export function saveActiveHomeId(id: string): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(ACTIVE_HOME_ID_KEY, id);
+  writeStorage(ACTIVE_HOME_ID_KEY, id);
 }
 
 function readActiveFloorMap(): Record<string, string> {
@@ -263,7 +222,7 @@ export function saveActiveFloorId(homeId: string, floorId: string): void {
   if (typeof window === "undefined") return;
   const map = readActiveFloorMap();
   map[homeId] = floorId;
-  window.localStorage.setItem(ACTIVE_FLOOR_BY_HOME_KEY, JSON.stringify(map));
+  writeStorage(ACTIVE_FLOOR_BY_HOME_KEY, JSON.stringify(map));
 }
 
 /** A home read out of a file: everything a Home has except an identity,

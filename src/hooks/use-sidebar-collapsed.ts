@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { writeStorage } from "@/lib/storage";
 
 const STORAGE_KEY = "planner-sidebar-collapsed";
 
@@ -22,7 +23,7 @@ export function useSidebarCollapsed() {
   const toggle = () => {
     setCollapsed((prev) => {
       const next = !prev;
-      window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+      writeStorage(STORAGE_KEY, next ? "1" : "0");
       return next;
     });
   };

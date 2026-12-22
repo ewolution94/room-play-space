@@ -779,7 +779,7 @@ export interface CanvasAreaProps {
   onStagePointerUp: (e: React.PointerEvent) => void;
   onItemPointerDown: (e: React.PointerEvent, item: Item) => void;
   onRotateHandleDown: (e: React.PointerEvent, item: Item) => void;
-  pushHistory: () => void;
+  pushHistoryOnChange: () => void;
   threeDActive: boolean;
   setThreeDActive: React.Dispatch<React.SetStateAction<boolean>>;
   corners: Point[];
@@ -990,7 +990,7 @@ export interface UseRoomPlannerReturn {
   onStagePointerDown: (e: React.PointerEvent) => void;
   onStagePointerMove: (e: React.PointerEvent) => void;
   onStagePointerUp: (e: React.PointerEvent) => void;
-  pushHistory: () => void;
+  pushHistoryOnChange: () => void;
   corners: Point[];
   setCorners: React.Dispatch<React.SetStateAction<Point[]>>;
   wallColors: Record<string, string>;

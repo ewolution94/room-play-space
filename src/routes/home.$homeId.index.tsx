@@ -6,6 +6,7 @@ import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { useCustomCatalog } from "@/hooks/use-custom-catalog";
 import { useSettings } from "@/hooks/use-settings";
 import { extractBundledCustomCatalog, mergeCustomCatalog } from "@/lib/custom-catalog";
+import { scheduleSave } from "@/lib/pending-save";
 import { STRINGS } from "@/lib/planner-translations";
 import type { RoomLayout, Lang, Floor } from "@/types/planner";
 import { MultiRoomCanvas } from "@/components/planner/MultiRoomCanvas";
@@ -162,19 +163,39 @@ function HomeOverview() {
   const roomsRef = useRef<RoomLayout[]>(rooms);
   useEffect(() => {
     roomsRef.current = rooms;
+    // The first real change since a press (pushRoomsHistoryOnChange): now it's a step.
+    const before = pendingStepRef.current;
+    if (before && JSON.stringify(before) !== JSON.stringify(rooms)) {
+      pendingStepRef.current = null;
+      addRoomsStep(before);
+    }
   }, [rooms]);
 
   const historyRef = useRef<RoomLayout[][]>([]);
   const futureRef = useRef<RoomLayout[][]>([]);
   const [, forceHistoryTick] = useState(0);
+  const pendingStepRef = useRef<RoomLayout[] | null>(null);
 
   useEffect(() => {
     historyRef.current = [];
     futureRef.current = [];
+    pendingStepRef.current = null;
     forceHistoryTick((n) => n + 1);
   }, [activeFloorId]);
 
+  const addRoomsStep = (snap: RoomLayout[]) => {
+    historyRef.current = [...historyRef.current.slice(-99), snap];
+    futureRef.current = [];
+    forceHistoryTick((n) => n + 1);
+  };
+
+  // For a press that may become a drag -- see pushHistoryOnChange in use-room-planner.ts.
+  const pushRoomsHistoryOnChange = useCallback(() => {
+    pendingStepRef.current = JSON.parse(JSON.stringify(roomsRef.current));
+  }, []);
+
   const pushRoomsHistory = useCallback(() => {
+    pendingStepRef.current = null;
     const snap: RoomLayout[] = JSON.parse(JSON.stringify(roomsRef.current));
     const top = historyRef.current[historyRef.current.length - 1];
     if (top && JSON.stringify(top) === JSON.stringify(snap)) return;
@@ -185,6 +206,7 @@ function HomeOverview() {
 
   const undoRooms = useCallback(() => {
     if (!historyRef.current.length) return;
+    pendingStepRef.current = null;
     const prev = historyRef.current[historyRef.current.length - 1];
     futureRef.current = [...futureRef.current, JSON.parse(JSON.stringify(roomsRef.current))];
     historyRef.current = historyRef.current.slice(0, -1);
@@ -194,6 +216,7 @@ function HomeOverview() {
 
   const redoRooms = useCallback(() => {
     if (!futureRef.current.length) return;
+    pendingStepRef.current = null;
     const next = futureRef.current[futureRef.current.length - 1];
     historyRef.current = [...historyRef.current, JSON.parse(JSON.stringify(roomsRef.current))];
     futureRef.current = futureRef.current.slice(0, -1);
@@ -315,7 +338,7 @@ function HomeOverview() {
   // if this home was deleted in another tab, so nothing can resurrect it.
   useEffect(() => {
     if (typeof window === "undefined" || !hydrated) return;
-    updateHome(homeId, { floors });
+    scheduleSave(`home:${homeId}`, () => updateHome(homeId, { floors }));
   }, [homeId, floors, hydrated]);
 
   // Persist which floor is active separately -- see
@@ -971,6 +994,7 @@ function HomeOverview() {
           rooms={rooms}
           setRooms={setRooms}
           pushRoomsHistory={pushRoomsHistory}
+          pushRoomsHistoryOnChange={pushRoomsHistoryOnChange}
           undoRooms={undoRooms}
           redoRooms={redoRooms}
           selectedRoomId={selectedRoomId}
