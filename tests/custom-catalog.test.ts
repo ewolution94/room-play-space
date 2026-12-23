@@ -233,7 +233,7 @@ describe("customCatalogItemToPreset", () => {
     assert.equal(preset.elevation, 120);
   });
 
-  test("preserves the chair-office 'kind: chair' special case (use-room-planner.ts's addPreset keys off preset.key + preset.iconUrl)", () => {
+  test("preserves the chair-office 'kind: chair' special case (lib/new-item.ts keys off preset.key + preset.iconUrl)", () => {
     const item = makeItem({ sourceKey: "chair-office", nameEn: "My Office Chair" });
     const preset = customCatalogItemToPreset(item);
     assert.equal(preset.key, "chair-office");

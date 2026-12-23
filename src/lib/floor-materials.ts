@@ -113,6 +113,16 @@ export const FLOOR_MATERIAL_BY_KEY: Record<string, FloorMaterialOption> = Object
 // old layouts don't visually jump on load.
 export const DEFAULT_FLOORING: RoomFlooring = { key: "plain-flat", color: "#e2e8f0" };
 
+/** A room whose floor was never picked: drawn in the theme's own floor colour. */
+export const isPlainFloor = (flooring: RoomFlooring | undefined): boolean =>
+  !flooring ||
+  (flooring.key === DEFAULT_FLOORING.key &&
+    flooring.color.toLowerCase() === DEFAULT_FLOORING.color);
+
+/** The colour under a floor's pattern, on a plan. */
+export const floorBase = (flooring: RoomFlooring | undefined): string =>
+  isPlainFloor(flooring) ? "var(--plain-floor)" : resolveFlooring(flooring).color;
+
 export function resolveFlooring(flooring: RoomFlooring | undefined): {
   option: FloorMaterialOption;
   color: string;

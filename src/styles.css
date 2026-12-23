@@ -1,6 +1,8 @@
 /* The shared tokens (--ewo-*, from Folio, vendored by its `npm run vendor`), in
    their own first layer; this file sets the ones it differs in. */
 @import "../vendor/ewo/tokens/tokens.css";
+@import "./fonts.css";
+@import "./themes.css";
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -30,15 +32,15 @@
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
  *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
  * To add a new semantic color:
  * 1. Add the variable to :root (light value) and .dark (dark value)
  * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
 
 @theme inline {
+  --font-sans: var(--ewo-sans);
+  --font-mono: var(--ewo-mono);
+  --color-stage: var(--stage);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -66,103 +68,250 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * Every colour the app has, by what it's for. Light here, dark below; the other colour themes are
+ * blocks like these two in themes.css. People's own colours (walls, floors, furniture) are data, never here.
+ */
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
-  --ewo-bg: oklch(1 0 0);
-  --ewo-fg: oklch(0.129 0.042 264.695);
-  --ewo-bg-raised: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.48 0.15 200);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.95 0.02 195);
-  --secondary-foreground: oklch(0.35 0.12 195);
-  --muted: oklch(0.968 0.007 247.896);
-  --ewo-fg-2: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.93 0.03 195);
-  --accent-foreground: oklch(0.35 0.12 195);
-  --ewo-bad: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --ewo-line: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.65 0.12 200);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+
+  --ewo-bg: #ffffff;
+  --ewo-bg-raised: #ffffff;
+  --ewo-bg-sunk: #f0f4f6;
+  --ewo-fg: #14202b;
+  --ewo-fg-2: #52616f;
+  --ewo-fg-3: #5f6e7b;
+  --ewo-line: #dfe6ea;
+  --ewo-line-strong: #c4cfd6;
+  --input: #cbd5db;
+  --ewo-bad: #c02636;
+  --primary: #0b7480;
+  --primary-foreground: #ffffff;
+  --accent: #e3f1f2;
+  --accent-foreground: #0b5b65;
+  --muted: #f0f4f6;
+  --ring: #0b7480;
+
+  /* The plan: what's around it, its floor, walls and glass. */
+  --stage: #f7fafb;
+  --stage-grid: #e4eaed;
+  --plain-floor: #eef3f5;
+  --wall: #33424f;
+  --wall-paint: #f4f7f8;
+  --glass: #dff0f6;
+  --glass-line: #3f8ba6;
+  /* Furniture on it (lib/item-paint.ts). */
+  --item-tint: 46%;
+  --item-paper: #ffffff;
+  --item-edge: 72%;
+  --item-pencil: #33424f;
+  --item-ink: #14202b;
+  --item-halo: #ffffffb3;
+  /* Around the rooms in 3D (scene/colors.ts reads these), and the outline of what's selected. */
+  --scene-background: #f6f9fa;
+  --scene-grid-middle: #cfd8df;
+  --scene-grid: #e6ecf0;
+  --scene-accent: #1a9aa6;
 
   /* This app's names for the shared tokens (vendor/ewo/tokens/tokens.css). */
   --background: var(--ewo-bg);
   --foreground: var(--ewo-fg);
   --card: var(--ewo-bg-raised);
+  --card-foreground: var(--ewo-fg);
+  --popover: var(--ewo-bg-raised);
+  --popover-foreground: var(--ewo-fg);
+  --secondary: var(--accent);
+  --secondary-foreground: var(--accent-foreground);
   --muted-foreground: var(--ewo-fg-2);
   --border: var(--ewo-line);
   --destructive: var(--ewo-bad);
-  /* No color-scheme of its own (the theme is the .dark class): keep the
-     browser default rather than the shared tokens' light dark. */
-  color-scheme: normal;
+  --destructive-foreground: #ffffff;
   --ewo-accent: var(--primary);
   --ewo-accent-ink: var(--primary-foreground);
 }
 
 .dark {
-  --ewo-bg: oklch(0.129 0.042 264.695);
-  --ewo-fg: oklch(0.984 0.003 247.858);
-  --ewo-bg-raised: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.75 0.14 195);
-  --primary-foreground: oklch(0.129 0.042 264.695);
-  --secondary: oklch(0.22 0.05 195);
-  --secondary-foreground: oklch(0.75 0.14 195);
-  --muted: oklch(0.279 0.041 260.031);
-  --ewo-fg-2: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.22 0.05 195);
-  --accent-foreground: oklch(0.75 0.14 195);
-  --ewo-bad: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --ewo-line: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.55 0.1 195);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  color-scheme: dark;
+  --ewo-bg: #0b1120;
+  --ewo-bg-raised: #141c2e;
+  --ewo-bg-sunk: #0d1424;
+  --ewo-fg: #eef3f8;
+  --ewo-fg-2: #a3b1c2;
+  --ewo-fg-3: #93a2b5;
+  --ewo-line: #26324a;
+  --ewo-line-strong: #3a4966;
+  --input: #35435f;
+  --ewo-bad: #ff8590;
+  --destructive-foreground: #2b0509;
+  --primary: #3fc4cc;
+  --primary-foreground: #06222a;
+  --accent: #173442;
+  --accent-foreground: #8fe0e4;
+  --muted: #1a2438;
+  --ring: #3fc4cc;
+
+  --stage: #0d1424;
+  --stage-grid: #1c2740;
+  --plain-floor: #1a2438;
+  --wall: #93a4b8;
+  --wall-paint: #2b3850;
+  --glass: #24465c;
+  --glass-line: #6db7d2;
+  --item-tint: 34%;
+  --item-paper: #1a2438;
+  --item-edge: 62%;
+  --item-pencil: #55657d;
+  --item-ink: #f3f7fb;
+  --item-halo: #0b1120b3;
+  --scene-background: #0f1728;
+  --scene-grid-middle: #2a3446;
+  --scene-grid: #1b2433;
+}
+
+/* The printed blueprint is on white paper whatever the screen's theme. */
+.on-paper {
+  color-scheme: light;
+  --item-tint: 46%;
+  --item-paper: #ffffff;
+  --item-edge: 72%;
+  --item-pencil: #33424f;
+  --item-ink: #14202b;
+  --item-halo: #ffffffb3;
+  --plan-floor: #ffffff;
+  --glass-line: #3f8ba6;
+}
+
+/* With "background graphics" on, the sheet around it is white too. */
+@media print {
+  body {
+    background: #ffffff;
+  }
+}
+
+/* Names on a plan keep clear of the lines drawn under them. */
+.item-name {
+  text-shadow:
+    0 0 3px var(--item-halo),
+    0 0 3px var(--item-halo),
+    0 0 2px var(--item-halo);
+}
+.plan-caption {
+  fill: var(--ewo-fg);
+  stroke: var(--ewo-bg);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.item-symbol {
+  opacity: 0.7;
+}
+
+/* Folio's tour, with this app's button shape; the offer sits above the canvas's own controls. */
+ewo-tour,
+ewo-tour-offer {
+  --ewo-tour-button-radius: calc(var(--radius) - 2px);
+  --ewo-tour-offer-bottom: 96px;
+}
+
+/* What the settings sheet lays out itself; its controls are Folio's. */
+ewo-settings-sections {
+  ewo-settings-basics {
+    padding-block: 14px;
+    border-bottom: 1px solid var(--ewo-line);
+  }
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--ewo-line);
+    font-size: 15px;
+  }
+  .settings-row > ewo-switch {
+    flex: 1;
+  }
+  .settings-row small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--ewo-fg-2);
+  }
+  .settings-row > div {
+    flex: none;
+  }
+  .settings-row[data-stacked] {
+    flex-wrap: wrap;
+  }
+  .settings-row[data-stacked] > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1 1 220px;
+  }
+  .settings-row[data-stacked] > span {
+    flex: 1 1 160px;
+  }
+  .settings-row ewo-slider {
+    flex: 1;
+  }
+  .settings-row output {
+    min-width: 3.4em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ewo-fg-2);
+  }
+  .settings-row a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  section > p {
+    padding-block: 12px 4px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ewo-fg-2);
+  }
+  .settings-feedback {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--ewo-line);
+  }
+  .settings-feedback:has(ewo-feedback:not(:defined)) {
+    display: none;
+  }
+  .settings-action {
+    padding-block: 16px;
+  }
+  .settings-action p {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--ewo-fg-2);
+  }
+  h4 {
+    padding-top: 18px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  dl {
+    padding-block: 6px 12px;
+    border-bottom: 1px solid var(--ewo-line);
+    font-size: 14px;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 4px;
+  }
+  dt {
+    font-weight: 500;
+  }
+  dd {
+    color: var(--ewo-fg-2);
+  }
 }
 
 @layer base {

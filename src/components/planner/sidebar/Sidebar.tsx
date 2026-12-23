@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus, Layers, BookmarkPlus, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import type { SidebarProps } from "@/types/planner";
+import type { StartCatalogDrag } from "@/hooks/use-catalog-drag";
+import type { RoomPlanner } from "@/hooks/use-room-planner";
+import type { CatalogSaveDraft, UseCustomCatalogReturn } from "@/types/planner";
 import { HoverTooltip } from "@/components/ui/hover-tooltip";
 import { SWATCHES } from "@/lib/swatches";
 import { CatalogSection } from "./CatalogSection";
@@ -10,57 +12,73 @@ import { OpeningsDialog } from "./OpeningsDialog";
 import { ElementsListSection } from "./ElementsListSection";
 import { MyCatalogSection } from "./MyCatalogSection";
 
+interface SidebarProps {
+  planner: RoomPlanner;
+  startCatalogDrag: StartCatalogDrag;
+  /** Owned by the editor: the inspector saves into the same list, through the same dialog. */
+  customCatalog: UseCustomCatalogReturn;
+  openSaveDialog: (draft: CatalogSaveDraft) => void;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}
+
 export function Sidebar({
-  t,
-  lang,
-  items,
-  openings,
-  selectedIds,
-  setSelectedIds,
-  nName,
-  setNName,
-  nW,
-  setNW,
-  nL,
-  setNL,
-  nColor,
-  setNColor,
-  nLayer,
-  setNLayer,
-  nShape,
-  setNShape,
-  oKind,
-  setOKind,
-  oLeaves,
-  setOLeaves,
-  oSlopeLength,
-  setOSlopeLength,
-  slopedWallKeys,
-  oWall,
-  setOWall,
-  oPos,
-  setOPos,
-  oWidth,
-  setOWidth,
-  roomW,
-  roomL,
-  addPreset,
-  addCustomBox,
-  addOpening,
-  removeOpening,
-  removeItem,
-  threeDActive = false,
-  corners,
-  selectedOpeningId,
-  setSelectedOpeningId,
-  openWalls,
-  slopeIssues,
-  placementIssues,
+  planner,
+  startCatalogDrag,
   customCatalog,
   openSaveDialog,
   collapsed,
   onToggleCollapsed,
 }: SidebarProps) {
+  const {
+    t,
+    lang,
+    items,
+    openings,
+    selectedIds,
+    setSelectedIds,
+    nName,
+    setNName,
+    nW,
+    setNW,
+    nL,
+    setNL,
+    nColor,
+    setNColor,
+    nLayer,
+    setNLayer,
+    nShape,
+    setNShape,
+    oKind,
+    setOKind,
+    oLeaves,
+    setOLeaves,
+    oSlopeLength,
+    setOSlopeLength,
+    oWall,
+    setOWall,
+    oPos,
+    setOPos,
+    oWidth,
+    setOWidth,
+    roomW,
+    roomL,
+    addPreset,
+    addCustomBox,
+    addOpening,
+    removeOpening,
+    removeItem,
+    corners,
+    selectedOpeningId,
+    setSelectedOpeningId,
+    openWalls,
+    slopeIssues,
+    placementIssues,
+  } = planner;
+  // The walls with a slope a roof window can sit in.
+  const slopedWallKeys = Object.entries(planner.wallSlopes)
+    .filter(([, s]) => s.run > 0 && s.kneeHeight < planner.ceilingHeight)
+    .map(([key]) => key);
   const [activeTab, setActiveTab] = useState<"add" | "catalog" | "layers">("add");
   const [customBoxOpen, setCustomBoxOpen] = useState(false);
   const [openingOpen, setOpeningOpen] = useState(false);
@@ -98,8 +116,8 @@ export function Sidebar({
                       ? "Mein Katalog"
                       : "My Catalog"
                     : lang === "de"
-                      ? "Elemente"
-                      : "Elements"
+                      ? "Objekte"
+                      : "Items"
               }
             >
               <Button
@@ -114,7 +132,7 @@ export function Sidebar({
               >
                 <Icon className="h-4 w-4" />
                 {badge > 0 && (
-                  <span className="absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
+                  <span className="absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
                     {badge}
                   </span>
                 )}
@@ -131,20 +149,6 @@ export function Sidebar({
       id="tour-sidebar"
       className="flex flex-col gap-4 tablet:h-full tablet:min-h-0 tablet:shrink-0"
     >
-      {threeDActive && (
-        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-600 dark:text-amber-400 dark:bg-amber-500/10 backdrop-blur-sm shadow-sm flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-            {lang === "de" ? "3D-Ansicht Aktiv" : "3D Mode Active"}
-          </div>
-          <p className="text-[10.5px] leading-normal opacity-90">
-            {lang === "de"
-              ? "Das Hinzufügen von Möbeln, Ändern von Raummaßen und Bearbeiten von Elementen ist im 3D-Modus deaktiviert. Wechseln Sie in die 2D-Ansicht, um Änderungen vorzunehmen."
-              : "Adding furniture, changing room dimensions, and editing elements are disabled in 3D view. Switch to 2D mode to make changes."}
-          </p>
-        </div>
-      )}
-
       {/* Navigation tabs */}
       <div className="flex items-center gap-1.5 shrink-0">
         <div className="grid flex-1 min-w-0 grid-cols-3 gap-1 rounded-lg border bg-muted/50 p-1">
@@ -155,7 +159,7 @@ export function Sidebar({
             onClick={() => setActiveTab("add")}
             className="h-8 px-1.5"
           >
-            <Plus className="mr-1 h-4 w-4 shrink-0 max-lg:mr-0" />
+            <Plus className="h-4 w-4 shrink-0 lg:hidden" />
             <span className="truncate max-lg:sr-only">{lang === "de" ? "Hinzufügen" : "Add"}</span>
           </Button>
           <Button
@@ -165,12 +169,12 @@ export function Sidebar({
             onClick={() => setActiveTab("catalog")}
             className="h-8 relative px-1.5"
           >
-            <BookmarkPlus className="mr-1 h-4 w-4 shrink-0 max-lg:mr-0" />
+            <BookmarkPlus className="h-4 w-4 shrink-0 lg:hidden" />
             <span className="truncate max-lg:sr-only">
               {lang === "de" ? "Mein Katalog" : "My Catalog"}
             </span>
             {customCatalog.items.length > 0 && (
-              <span className="absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
+              <span className="absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
                 {customCatalog.items.length}
               </span>
             )}
@@ -182,12 +186,10 @@ export function Sidebar({
             onClick={() => setActiveTab("layers")}
             className="h-8 relative px-1.5"
           >
-            <Layers className="mr-1 h-4 w-4 shrink-0 max-lg:mr-0" />
-            <span className="truncate max-lg:sr-only">
-              {lang === "de" ? "Elemente" : "Elements"}
-            </span>
+            <Layers className="h-4 w-4 shrink-0 lg:hidden" />
+            <span className="truncate max-lg:sr-only">{lang === "de" ? "Objekte" : "Items"}</span>
             {(items.length > 0 || openings.length > 0) && (
-              <span className="absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
+              <span className="absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
                 {items.length + openings.length}
               </span>
             )}
@@ -213,13 +215,11 @@ export function Sidebar({
             {/* Add Door/Window -- pinned above the furniture catalog
                 instead of buried in a small button below it. This is a
                 fundamental room-editing action (most rooms need at least
-                one door), not an advanced/rare one like Custom Item below,
-                so it gets top billing and its own full-width row. */}
+                one door), so it gets top billing and its own full-width row. */}
             <div className="px-1">
               <OpeningsDialog
                 t={t}
                 lang={lang}
-                threeDActive={threeDActive}
                 open={openingOpen}
                 onOpenChange={setOpeningOpen}
                 oKind={oKind}
@@ -242,18 +242,12 @@ export function Sidebar({
               />
             </div>
 
-            {/* Catalog Preset Cards */}
-            <CatalogSection t={t} lang={lang} threeDActive={threeDActive} addPreset={addPreset} />
-
-            {/* Custom Item -- an advanced, rarely-needed escape hatch for a
-                one-off size/shape the catalog doesn't cover, so it lives
-                below the catalog instead of competing with Add Door/Window
-                for the same prime spot. */}
+            {/* Your own box, for what the catalogue doesn't have: beside the door and window, not
+                below a catalogue nobody scrolls to the end of (the user, 2026-12-23). */}
             <div className="px-1">
               <CustomItemDialog
                 t={t}
                 lang={lang}
-                threeDActive={threeDActive}
                 open={customBoxOpen}
                 onOpenChange={setCustomBoxOpen}
                 nName={nName}
@@ -272,12 +266,20 @@ export function Sidebar({
                 swatches={SWATCHES}
               />
             </div>
+
+            {/* Catalog Preset Cards */}
+            <CatalogSection
+              t={t}
+              lang={lang}
+              addPreset={addPreset}
+              startCatalogDrag={startCatalogDrag}
+            />
           </>
         ) : activeTab === "catalog" ? (
           <MyCatalogSection
             lang={lang}
-            threeDActive={threeDActive}
             addPreset={addPreset}
+            startCatalogDrag={startCatalogDrag}
             customCatalog={customCatalog}
             openSaveDialog={openSaveDialog}
           />
@@ -286,7 +288,6 @@ export function Sidebar({
           <ElementsListSection
             t={t}
             lang={lang}
-            threeDActive={threeDActive}
             items={items}
             openings={openings}
             selectedIds={selectedIds}

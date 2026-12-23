@@ -88,5 +88,9 @@ jobs:
           # The Census forwarder is wired in; without PLANUM_CENSUS it answers locally.
           test "$(status $base/_e.js)" = 200
           test "$(status -X POST --data '{}' $base/_e)" = 204
+          # So is the one for feedback; without DASHBOARD_URL there's an empty script and no taker.
+          test "$(status $base/_f)" = 200
+          test "$(status -X POST -H 'content-type: application/json' --data '{}' $base/_f)" = 503
+          test "$(status -X POST --data 'x' $base/_f)" = 415
           kill $server
           wait $server || true

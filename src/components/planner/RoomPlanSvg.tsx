@@ -8,6 +8,8 @@ import {
 } from "@/lib/hallway-shapes";
 import { resolveFlooring } from "@/lib/floor-materials";
 import { FloorPatternDef } from "@/lib/floor-pattern-svg";
+import { itemFill, itemLine } from "@/lib/item-paint";
+import { ItemSymbol } from "@/components/planner/ItemSymbol";
 import { DEFAULT_WALL_COLOR } from "@/lib/material-compare";
 import {
   DEFAULT_CEILING_HEIGHT,
@@ -18,7 +20,6 @@ import {
 import { roofWindowGeometry } from "@/lib/roof-windows";
 import { openingClearance } from "@/lib/clearance";
 import { isSwingingOpening, isWallOpening } from "@/lib/openings";
-import { readableText } from "@/lib/planner-math";
 
 interface RoomPlanSvgProps {
   corners: Point[];
@@ -27,6 +28,8 @@ interface RoomPlanSvgProps {
   /** Text drawn upright on an item's centre, by item id: the blueprint's legend numbers. */
   labels?: Map<string, string>;
   className?: string;
+  /** Where the room's corner sits when it's drawn inside another plan (PlanDrawing). */
+  at?: { x: number; y: number };
   /** Accessible name for the drawing. */
   title: string;
   /** Overall width and length along the outside, and a 1 m scale bar: for the printed blueprint. */
@@ -64,6 +67,7 @@ export function RoomPlanSvg({
   items,
   labels,
   className,
+  at,
   title,
   dimensions,
   flooring,
@@ -81,7 +85,9 @@ export function RoomPlanSvg({
   const textSize = Math.max(10, Math.min(bb.width, bb.height) / 28);
   const points = corners.map((c) => `${c.x},${c.y}`).join(" ");
   const ordered = [...items].sort((a, b) => layerRank(a) - layerRank(b));
-  const floorTone = flooring ? resolveFlooring(flooring).color : "var(--plan-floor, #f8fafc)";
+  const floorTone = flooring
+    ? resolveFlooring(flooring).color
+    : "var(--plan-floor, var(--plain-floor))";
   // Where the wall's body lies across its line: centred on it, or (painted) all outside it.
   const wallBody = wallColors ? paint + rim : WALL_CM;
   const wallCentre = wallColors ? wallBody / 2 : 0;
@@ -108,8 +114,19 @@ export function RoomPlanSvg({
     });
 
   return (
-    <svg viewBox={viewBox} className={className} role="img" aria-label={title}>
-      <title>{title}</title>
+    <svg
+      viewBox={viewBox}
+      className={className}
+      {...(at
+        ? {
+            x: at.x + bb.minX - pad,
+            y: at.y + bb.minY - pad,
+            width: bb.width + 2 * pad,
+            height: bb.height + 2 * pad,
+          }
+        : { role: "img", "aria-label": title })}
+    >
+      {!at && <title>{title}</title>}
       {flooring && (
         <defs>
           <FloorPatternDef flooring={flooring} cm={(v) => v} patternId={patternId} />
@@ -157,11 +174,8 @@ export function RoomPlanSvg({
                   cy={cy}
                   rx={it.width / 2}
                   ry={it.length / 2}
-                  fill={it.color}
-                  fillOpacity={it.layer === "under" ? 0.45 : 0.9}
-                  stroke="#0f172a"
-                  strokeOpacity={0.35}
-                  strokeWidth={0.8}
+                  strokeWidth={1}
+                  style={{ fill: itemFill(it.color), stroke: itemLine(it.color) }}
                 />
               ) : (
                 <rect
@@ -170,13 +184,13 @@ export function RoomPlanSvg({
                   width={it.width}
                   height={it.length}
                   rx={1}
-                  fill={it.color}
-                  fillOpacity={it.layer === "under" ? 0.45 : 0.9}
-                  stroke="#0f172a"
-                  strokeOpacity={0.35}
-                  strokeWidth={0.8}
+                  strokeWidth={1}
+                  style={{ fill: itemFill(it.color), stroke: itemLine(it.color) }}
                 />
               )}
+              <g transform={`translate(${it.x} ${it.y})`}>
+                <ItemSymbol item={it} />
+              </g>
             </g>
             {label && (
               <text
@@ -186,7 +200,8 @@ export function RoomPlanSvg({
                 dominantBaseline="central"
                 fontSize={Math.max(8, Math.min(16, Math.min(it.width, it.length) * 0.45))}
                 fontWeight={600}
-                fill={readableText(it.color)}
+                className="item-name"
+                fill="var(--item-ink)"
               >
                 {label}
               </text>
@@ -220,7 +235,7 @@ export function RoomPlanSvg({
               y1={p0.y}
               x2={p1.x}
               y2={p1.y}
-              stroke="#0ea5e9"
+              stroke="var(--glass-line)"
               strokeWidth={wallColors ? paint / 3 : 2.5}
             />
           )}
@@ -258,9 +273,9 @@ export function RoomPlanSvg({
                 <polygon
                   key={o.id}
                   points={geo.footprint.map((p) => `${p.x},${p.y}`).join(" ")}
-                  fill="#0ea5e9"
+                  fill="var(--glass-line)"
                   fillOpacity={0.15}
-                  stroke="#0ea5e9"
+                  stroke="var(--glass-line)"
                 />
               );
             })}

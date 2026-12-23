@@ -108,3 +108,70 @@ export function isInPlainSight(spot: Rect, stage: { w: number; h: number }, pane
       spot.x < p.x + p.w && spot.x + spot.w > p.x && spot.y < p.y + p.h && spot.y + spot.h > p.y,
   );
 }
+
+/** Where a plan is drawn on its stage at 100 %: its middle in px, and px per cm. */
+export interface Frame {
+  cx: number;
+  cy: number;
+  scale: number;
+}
+
+const FRAME_PAD = 24;
+/** Below this share of the size it would have on the empty stage, a plan opens under the panels. */
+const FRAME_LEAST = 0.4;
+
+/**
+ * The biggest a plan of this size (cm) can be on the stage without touching a panel or the strip of
+ * controls along the bottom. Tries every free rectangle between the panels' edges. On a stage so
+ * small that this would leave a stamp, the plan takes the middle of the stage instead.
+ */
+export function clearFrame(
+  stage: { w: number; h: number },
+  panels: Rect[],
+  content: { w: number; h: number },
+): Frame {
+  const covers = [
+    ...panels,
+    { x: 0, y: stage.h - STAGE_BOTTOM_SAFE_ZONE, w: stage.w, h: STAGE_BOTTOM_SAFE_ZONE },
+  ];
+  const edges = (values: number[], end: number) =>
+    [...new Set([0, end, ...values])].filter((v) => v >= 0 && v <= end).sort((a, b) => a - b);
+  const xs = edges(
+    covers.flatMap((p) => [p.x, p.x + p.w]),
+    stage.w,
+  );
+  const ys = edges(
+    covers.flatMap((p) => [p.y, p.y + p.h]),
+    stage.h,
+  );
+  const middle = { cx: stage.w / 2, cy: stage.h / 2 };
+  const fit = (w: number, h: number) =>
+    Math.min((w - 2 * FRAME_PAD) / content.w, (h - 2 * FRAME_PAD) / content.h);
+  const open = Math.max(0.01, fit(stage.w, stage.h));
+
+  let best: Frame = { ...middle, scale: 0 };
+  const off = (f: Frame) => Math.hypot(f.cx - middle.cx, f.cy - middle.cy);
+  for (const left of xs) {
+    for (const right of xs) {
+      if (right <= left) continue;
+      for (const top of ys) {
+        for (const bottom of ys) {
+          if (bottom <= top) continue;
+          if (
+            covers.some((p) => p.x < right && p.x + p.w > left && p.y < bottom && p.y + p.h > top)
+          ) {
+            continue;
+          }
+          const frame = {
+            cx: (left + right) / 2,
+            cy: (top + bottom) / 2,
+            scale: fit(right - left, bottom - top),
+          };
+          const gain = frame.scale - best.scale;
+          if (gain > 1e-6 || (gain > -1e-6 && off(frame) < off(best))) best = frame;
+        }
+      }
+    }
+  }
+  return best.scale >= open * FRAME_LEAST ? best : { ...middle, scale: open };
+}

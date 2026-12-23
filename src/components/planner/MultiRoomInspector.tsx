@@ -119,7 +119,7 @@ export function MultiRoomInspector({
       style={{ transform: "translate3d(0,0,0)", backfaceVisibility: "hidden" }}
     >
       <div
-        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary border-b border-border/20 flex items-center justify-between bg-primary/5 select-none"
+        className="px-4 py-2.5 text-[13px] font-semibold border-b flex items-center justify-between select-none"
         style={{ cursor: "move" }}
         onPointerDown={onHeaderPointerDown}
       >
@@ -133,7 +133,7 @@ export function MultiRoomInspector({
             onKeyDown={onHeaderKeyDown}
             className="-m-1 shrink-0 cursor-move rounded p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <GripVertical className="h-3.5 w-3.5 text-muted-foreground/60" />
+            <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           <span className="truncate">
             {isBulk
@@ -141,13 +141,13 @@ export function MultiRoomInspector({
                 ? "Mehrfachauswahl"
                 : "Multiple Selection"
               : lang === "de"
-                ? "Raum bearbeiten"
-                : "Edit Room Properties"}
+                ? "Raum-Details"
+                : "Room Details"}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {isBulk && (
-            <span className="bg-primary/20 text-primary rounded-full px-1.5 py-0.5 text-[9px] font-bold">
+            <span className="bg-primary/20 text-primary rounded-full px-1.5 py-0.5 text-[11px] font-bold">
               {selectedRoomIds.size}
             </span>
           )}
@@ -234,7 +234,7 @@ export function MultiRoomInspector({
               </div>
 
               {selectedRoom.corners && selectedRoom.corners.length !== 4 ? (
-                <div className="rounded-lg border bg-muted/20 p-2.5 text-[10.5px] text-muted-foreground leading-relaxed">
+                <div className="rounded-lg border bg-muted/20 p-2.5 text-xs text-muted-foreground leading-relaxed">
                   {lang === "de"
                     ? `Grundriss: ${Math.round(selectedRoom.width)} × ${Math.round(selectedRoom.length)} cm (Begrenzungsrahmen). Ein L/T-Flur wird über seine Form angelegt, nicht über Breite/Länge -- lösche und erstelle ihn neu, um die Form zu ändern.`
                     : `Footprint: ${Math.round(selectedRoom.width)} × ${Math.round(selectedRoom.length)} cm (bounding box). An L/T hallway's shape is set at creation, not by width/length -- delete and re-create it to change the shape.`}
@@ -275,7 +275,7 @@ export function MultiRoomInspector({
                   and opening the shared walls, rather than needing one big
                   custom polygon room. */}
               <div className="rounded-lg border bg-muted/10 p-2.5 flex flex-col gap-2">
-                <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   {lang === "de" ? "Wände" : "Walls"}
                 </Label>
                 <div className="flex flex-col gap-1.5">
@@ -297,7 +297,7 @@ export function MultiRoomInspector({
                         <span className="flex items-center gap-1.5 min-w-0">
                           <span className="truncate">{label}</span>
                           {isTouching && override === undefined && (
-                            <span className="shrink-0 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 px-1.5 py-0.5 text-[9px] font-semibold">
+                            <span className="shrink-0 rounded-full bg-accent text-accent-foreground px-1.5 py-0.5 text-[11px] font-semibold">
                               {lang === "de" ? "berührt" : "touching"}
                             </span>
                           )}
@@ -314,7 +314,7 @@ export function MultiRoomInspector({
                               aria-pressed={override === undefined}
                               type="button"
                               onClick={() => setWallOverride(key, undefined)}
-                              className={`px-1.5 py-1 text-[10px] font-medium transition-colors ${
+                              className={`px-1.5 py-1 text-xs font-medium transition-colors ${
                                 override === undefined
                                   ? "bg-primary text-primary-foreground"
                                   : "hover:bg-accent"
@@ -327,7 +327,7 @@ export function MultiRoomInspector({
                             aria-pressed={override === true}
                             type="button"
                             onClick={() => setWallOverride(key, true)}
-                            className={`px-1.5 py-1 text-[10px] font-medium transition-colors border-l border-border ${
+                            className={`px-1.5 py-1 text-xs font-medium transition-colors border-l border-border ${
                               override === true
                                 ? "bg-primary text-primary-foreground"
                                 : "hover:bg-accent"
@@ -339,7 +339,7 @@ export function MultiRoomInspector({
                             aria-pressed={override === false}
                             type="button"
                             onClick={() => setWallOverride(key, false)}
-                            className={`px-1.5 py-1 text-[10px] font-medium transition-colors border-l border-border ${
+                            className={`px-1.5 py-1 text-xs font-medium transition-colors border-l border-border ${
                               override === false
                                 ? "bg-primary text-primary-foreground"
                                 : "hover:bg-accent"
@@ -359,7 +359,7 @@ export function MultiRoomInspector({
                   variant="default"
                   size="sm"
                   asChild
-                  className="w-full text-xs font-semibold h-8 bg-sky-600 hover:bg-sky-500 text-white gap-1.5"
+                  className="w-full text-xs font-semibold h-8 bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
                 >
                   <Link
                     to="/home/$homeId/room/$roomId"

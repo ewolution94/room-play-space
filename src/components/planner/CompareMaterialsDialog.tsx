@@ -179,7 +179,7 @@ function Tile({
       </span>
       <span className="flex items-baseline justify-between gap-1 px-0.5">
         <span className="truncate text-xs font-medium">{label}</span>
-        {note && <span className="shrink-0 text-[10px] text-muted-foreground">{note}</span>}
+        {note && <span className="shrink-0 text-xs text-muted-foreground">{note}</span>}
       </span>
     </button>
   );

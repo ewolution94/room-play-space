@@ -14,7 +14,6 @@ import { HoverTooltip } from "@/components/ui/hover-tooltip";
 interface ElementsListSectionProps {
   t: TranslationStrings;
   lang: string;
-  threeDActive: boolean;
   items: Item[];
   openings: Opening[];
   selectedIds: Set<string>;
@@ -33,7 +32,6 @@ interface ElementsListSectionProps {
 export function ElementsListSection({
   t,
   lang,
-  threeDActive,
   items,
   openings,
   selectedIds,
@@ -55,12 +53,12 @@ export function ElementsListSection({
   return (
     <Card className="border-border/40 shadow-sm bg-card/60 backdrop-blur-sm flex-1">
       <div className="px-4 py-3 font-semibold text-sm border-b border-border/20">
-        {lang === "de" ? "Elemente auf der Arbeitsfläche" : "Active Elements"}
+        {lang === "de" ? "In diesem Raum" : "In this room"}
       </div>
       <CardContent className="p-3 space-y-4">
         {/* Furniture List */}
         <div>
-          <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+          <h4 className="text-xs font-bold text-muted-foreground mb-1.5">
             {t.items} ({items.length})
           </h4>
           {items.length === 0 ? (
@@ -68,7 +66,7 @@ export function ElementsListSection({
               {t.noItems}
             </p>
           ) : (
-            <div className="space-y-1 max-h-56 overflow-y-auto pr-0.5">
+            <div className="space-y-1">
               {items.map((it) => {
                 const isSelected = selectedIds.has(it.id);
                 return (
@@ -123,16 +121,15 @@ export function ElementsListSection({
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <HoverTooltip content={t.dimsLWH}>
-                        <span className="text-[10px] text-muted-foreground">
-                          {Math.round(it.length)}×{Math.round(it.width)}×
-                          {Math.round(it.height ?? getDefaultHeight(it.icon, it.kind))}cm
+                        <span className="text-xs text-muted-foreground">
+                          {Math.round(it.length)} × {Math.round(it.width)} ×{" "}
+                          {Math.round(it.height ?? getDefaultHeight(it.icon, it.kind))} cm
                         </span>
                       </HoverTooltip>
                       <Button
                         aria-label={lang === "de" ? `${it.name} löschen` : `Delete ${it.name}`}
                         variant="ghost"
                         size="icon"
-                        disabled={threeDActive}
                         className="h-5 w-5 hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 disabled:pointer-events-none"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -153,7 +150,7 @@ export function ElementsListSection({
 
         {/* Openings List */}
         <div>
-          <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+          <h4 className="text-xs font-bold text-muted-foreground mb-1.5">
             {t.openings} ({openings.length})
           </h4>
           {openings.length === 0 ? (
@@ -161,7 +158,7 @@ export function ElementsListSection({
               {t.noOpenings}
             </p>
           ) : (
-            <div className="space-y-1 max-h-48 overflow-y-auto pr-0.5">
+            <div className="space-y-1">
               {openings.map((o) => {
                 const isSelected = selectedOpeningId === o.id;
                 return (
@@ -180,9 +177,9 @@ export function ElementsListSection({
                     }`}
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
-                      <span className="truncate capitalize">
+                      <span className="truncate first-letter:uppercase">
                         {openingKindLabel(o, t)} · {wallLabel(o.wall, t, lang)} ·{" "}
-                        {Math.round(o.position)}cm
+                        {Math.round(o.position)} cm
                       </span>
                       {placementIssues?.blockedOpenings.has(o.id) && (
                         <HoverTooltip
@@ -200,7 +197,7 @@ export function ElementsListSection({
                       )}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-[10px] text-muted-foreground">{o.width}cm</span>
+                      <span className="text-xs text-muted-foreground">{o.width} cm</span>
                       <Button
                         aria-label={
                           lang === "de"
@@ -209,7 +206,6 @@ export function ElementsListSection({
                         }
                         variant="ghost"
                         size="icon"
-                        disabled={threeDActive}
                         className="h-5 w-5 hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 disabled:pointer-events-none"
                         onClick={(e) => {
                           e.stopPropagation();

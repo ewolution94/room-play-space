@@ -5,7 +5,7 @@ import {
   buildDefaultOfficeOpenings,
   DEFAULT_ROOM_W,
   DEFAULT_ROOM_L,
-} from "@/hooks/use-room-planner";
+} from "@/lib/default-office";
 import { PRESET_BY_KEY } from "@/lib/planner-presets";
 import { rotatedAABB, obbOverlap } from "@/lib/planner-math";
 

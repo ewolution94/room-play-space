@@ -34,7 +34,7 @@ const itemSchema = z.object({
   catalogDims: z
     .object({
       w: z.number().min(1).max(5000),
-      h: z.number().min(1).max(5000),
+      h: z.number().min(0).max(5000),
       l: z.number().min(1).max(5000),
     })
     .optional(),

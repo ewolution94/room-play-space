@@ -4,7 +4,7 @@ import {
   buildDefaultOfficeOpenings,
   DEFAULT_ROOM_W,
   DEFAULT_ROOM_L,
-} from "@/hooks/use-room-planner";
+} from "@/lib/default-office";
 import { createRoomLayout } from "@/lib/multi-room-actions";
 
 const HOME_OFFICE_COLOR = "#14b8a6";
@@ -12,7 +12,7 @@ const HOME_OFFICE_COLOR = "#14b8a6";
 /**
  * The "from example" room: the hand-tuned home office that used to be what
  * `/` rendered directly, before the dashboard existed (see
- * buildDefaultOfficeItems/buildDefaultOfficeOpenings in use-room-planner.ts
+ * buildDefaultOfficeItems/buildDefaultOfficeOpenings in default-office.ts
  * -- that's the user's own exported layout, re-imported verbatim).
  *
  * "From example" deliberately builds this one room, with no template picker

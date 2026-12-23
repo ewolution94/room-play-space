@@ -1,13 +1,24 @@
 // Runs in <head> before the first paint (vite.config.ts writes it into index.html): the saved theme,
-// else the system's, and then the splash screen's switch.
+// else the system's, the colour theme, and then the splash screen's switch.
 try {
   var theme = localStorage.getItem("planner-theme");
   var isDark =
     theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", isDark);
-  // THEME_COLOR in src/hooks/use-theme.ts.
+  // The page's colour per theme, light and dark: PALETTES in src/lib/palettes.ts.
+  var pages = {
+    teal: ["#ffffff", "#0b1120"],
+    blueprint: ["#f9fbff", "#0e2248"],
+    clay: ["#fefaf8", "#1a1009"],
+    forest: ["#f9fcf9", "#0b160d"],
+    berry: ["#fdfafc", "#1a0e15"],
+    graphite: ["#fbfbfb", "#121314"],
+  };
+  var palette = localStorage.getItem("planner-palette");
+  if (!Object.prototype.hasOwnProperty.call(pages, palette)) palette = "teal";
+  document.documentElement.dataset.palette = palette;
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", isDark ? "#020618" : "#ffffff");
+  if (meta) meta.setAttribute("content", pages[palette][isDark ? 1 : 0]);
 } catch (e) {}
 
 // The splash screen's switch (#splash, written into index.html by plans/splash-rollout/launch.mjs).

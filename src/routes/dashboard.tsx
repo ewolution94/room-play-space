@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSettings } from "@/hooks/use-settings";
-import { useTheme } from "@/hooks/use-theme";
 import { Dashboard } from "@/components/dashboard/Dashboard";
 
 export const Route = createFileRoute("/dashboard")({
@@ -14,15 +13,6 @@ export const Route = createFileRoute("/dashboard")({
 // "quick entry" is on. This route never redirects: visiting it always
 // shows the dashboard, full stop.
 function DashboardRoute() {
-  const { settings, update: updateSettings } = useSettings();
-  const { theme, toggleTheme } = useTheme();
-
-  return (
-    <Dashboard
-      settings={settings}
-      updateSettings={updateSettings}
-      theme={theme}
-      toggleTheme={toggleTheme}
-    />
-  );
+  const { settings } = useSettings();
+  return <Dashboard settings={settings} />;
 }

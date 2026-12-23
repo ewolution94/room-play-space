@@ -2,6 +2,7 @@ import { EwoElement as e, css as t, define as n } from "./base.js";
 //#region packages/elements/src/switch.ts
 var r = t`
   :host {
+    touch-action: manipulation; /* the host is the control: no double-tap zoom */
     display: inline-flex;
     align-items: center;
     gap: var(--ewo-space-4);
@@ -14,7 +15,9 @@ var r = t`
     justify-content: space-between;
   }
   :host([disabled]) { cursor: default; opacity: 0.5; }
-  :host(:focus-visible) { outline: none; }
+  /* !important: a page's own :focus-visible outline (Folio's base.css has one) beats a :host rule,
+     and drew a box round the whole element after any key press. The inner ring stays. */
+  :host(:focus-visible) { outline: none !important; }
   :host(:focus-visible) .track { outline: var(--ewo-focus); outline-offset: 2px; }
 
   .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

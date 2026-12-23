@@ -38,8 +38,8 @@ export function MobileCreateBlockedDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {lang === "de"
-              ? "Etwas Neues einzurichten braucht mehr Platz zum Ziehen und Eintippen, als ein Handybildschirm bietet. Öffne PLANUM auf einem größeren Bildschirm, um zu erstellen -- zum Ansehen und Stöbern funktioniert das Handy weiterhin."
-              : "Setting something new up needs more room to drag and type than a phone screen gives you. Open PLANUM on a larger screen to create -- browsing and viewing what's already there still works fine on mobile."}
+              ? "Etwas Neues einzurichten braucht mehr Platz zum Ziehen und Eintippen, als ein Handybildschirm bietet. Öffne PLANUM auf einem größeren Bildschirm, um zu erstellen. Zum Ansehen und Stöbern funktioniert das Handy weiterhin."
+              : "Setting something new up needs more room to drag and type than a phone screen gives you. Open PLANUM on a larger screen to create. Browsing and viewing what's already there still works fine on mobile."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

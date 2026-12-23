@@ -238,7 +238,9 @@ export function IkeaRoomWizard({
     );
     if (overlapsExisting) {
       toast.error(
-        lang === "de" ? "Überschneidet ein vorhandenes Element." : "Overlaps an existing opening.",
+        lang === "de"
+          ? "Überschneidet eine Tür oder ein Fenster."
+          : "Overlaps an existing opening.",
       );
       return;
     }
@@ -351,8 +353,8 @@ export function IkeaRoomWizard({
               </DialogTitle>
               <DialogDescription>
                 {lang === "de"
-                  ? "Starte mit einer Form -- du kannst die Wände als Nächstes anpassen."
-                  : "Start with a shape -- you'll adjust the walls next."}
+                  ? "Starte mit einer Form. Du kannst die Wände als Nächstes anpassen."
+                  : "Start with a shape. You'll adjust the walls next."}
               </DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 gap-3 py-2">
@@ -379,8 +381,8 @@ export function IkeaRoomWizard({
               <DialogTitle>{lang === "de" ? "Wände anpassen" : "Adjust the Walls"}</DialogTitle>
               <DialogDescription>
                 {lang === "de"
-                  ? "Ziehe eine Wand, um die Größe zu ändern -- die gegenüberliegende Wand bleibt an Ort und Stelle."
-                  : "Drag a wall to resize -- the opposite wall stays put."}
+                  ? "Ziehe eine Wand, um die Größe zu ändern. Die gegenüberliegende Wand bleibt an Ort und Stelle."
+                  : "Drag a wall to resize. The opposite wall stays put."}
               </DialogDescription>
             </DialogHeader>
             <div className="flex h-[440px] justify-center rounded-lg border bg-muted/20 py-4">

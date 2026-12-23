@@ -25,12 +25,14 @@ The 2D canvas (`CanvasArea.tsx`) converts room-cm to screen pixels with a single
 just changing `scale` — none of the geometry math ever needs to know about
 pixels.
 
-The 3D view (`ThreeDView.tsx`) uses a **different, Three.js-native coordinate
+The 3D view (`src/scene`) uses a **different, Three.js-native coordinate
 system**: X/Z is the ground plane (Y is up), and the room is centered on the
 origin rather than starting at (0,0). Every conversion from a room-cm point
 looks like `x - roomW / 2`, `z = y - roomL / 2` (note: room-cm `y` becomes
 Three.js `z`). This center-based coordinate choice is what makes `OrbitControls`
-orbit around the room's actual middle instead of one corner.
+orbit around the room's actual middle instead of one corner. Since 2026-12-23
+only one group does that shift (`SceneContent.root`): everything inside it is
+built in plan cm, with `x` as x and `y` as z.
 
 ## Item layers and elevation
 
@@ -145,13 +147,15 @@ position to the new target. This exists because a single `pointermove` event can
 carry a large delta (fast mouse movement, or a low zoom level where a few
 screen pixels are many room-cm) — testing only the endpoint would let a room
 "tunnel" straight through a thin obstacle between the two points. If the direct
-target is blocked, it falls back to sliding along a single axis (still swept the
+target is blocked, it goes as far along that path as it can, and falls back to sliding along a single axis (still swept the
 same way), so a diagonal drag toward a neighboring room slides flush along its
-face instead of stopping dead the instant either axis touches something.
+face instead of stopping dead the instant either axis touches something. A
+target that is itself free is taken without looking at the path: a quick drag
+does carry a room over its neighbour to a free spot behind it.
 
 ### The stale-closure trap in drag handlers
 
-The multi-room drag handler (`onRoomPointerMove` in `MultiRoomCanvas.tsx`) does
+The multi-room drag handler (`use-room-moving.ts`, its rules in `lib/room-drag.ts`) does
 all of its collision reads _and_ writes inside a single `setRooms(prev => ...)`
 functional updater, never against the `rooms` value captured in the component's
 closure. This mattered because React 18 batches pointer events: several
@@ -161,7 +165,7 @@ independently against the same starting snapshot instead of each one building
 on the last — visually this showed up as room drags "skipping" or ignoring
 newly-moved obstacles mid-drag. Reading and writing through the updater
 function fixes it because each call in the batch sees the previous call's
-result. The single-item drag path in `use-room-planner.ts` follows the exact
+result. The item drag (`use-item-moving.ts`, `lib/item-drag.ts`) follows the exact
 same rule for the same reason. Anywhere a drag handler needs to read
 possibly-just-mutated state to decide what to do next, prefer the functional
 updater over the closed-over prop/state value.
@@ -200,7 +204,7 @@ room rotates — only the corner coordinates change.
 
 **Miter joints reduce to a constant.** The precise wall-corner miter formula is
 `halfThickness / sin(interior angle)` (still used as-is for rectangular rooms
-in `ThreeDView.tsx`, since a rectangle's corners can, in principle, be dragged
+in `src/scene/walls.ts`, since a rectangle's corners can, in principle, be dragged
 to non-right angles via corner-dragging). Hallway shapes are built exclusively
 from 90°/270° corners by construction, and `sin(90°) = 1`, `|sin(270°)| = 1` —
 so the general formula always reduces to exactly `halfThickness` for every
@@ -276,8 +280,8 @@ instead of four.
 
 ## Performance: the floating Inspector panel drag
 
-The Inspector (`CanvasArea.tsx`, `onInspectorHeaderPointerDown`) is a
-draggable, floating panel positioned via React state (`inspectorPos`). The
+The Inspector (`hooks/use-floating-panel.ts`, for the room and the home) is a
+draggable, floating panel positioned via React state (`pos`). The
 naive approach — call `setInspectorPos({x, y})` on every `pointermove` — was
 visibly laggy: every state update triggers a full React re-render of the
 component (and everything under it, since `inspectorPos` was read in the JSX
@@ -732,8 +736,29 @@ the `position` attribute (max y per distinct x).
 That's what confirmed the slope-adjacent wall fix — the top edge reads
 112.6 → 240 over ~147cm and then flat, which is the 150cm run plus the
 wall's miter offset, and no screenshot would have told you that. There's no
-permanent debug hook for this; add `window.__scene = scene` next to
-`sceneRef.current = scene` while you work and take it out afterwards.
+permanent debug hook for this; add `window.__scene = this.scene` to `PlanView`'s
+constructor while you work and take it out afterwards. Since 2026-12-23 the
+scene's content builds without a graphics card, so a test can walk it
+(`tests/scene.test.ts`).
+
+## The 3D view changes what changed, and rests
+
+Until 2026-12-23 one effect rebuilt the whole scene, renderer included, on every
+change, and drew 60 frames a second for ever. In a home the sunlight slider ran
+at 13 fps, because a fresh `new Set()` prop counted as a change on every render.
+
+- **Each thing has a `look`**: a string of everything it's built from. The same
+  look means the same object (`Shelf` in `scene-content.ts`), so new arrays and
+  Sets with the same content cost nothing. Position, height and rotation are
+  not in the look: those are set on the object. Something new that affects how
+  a thing is drawn has to go into its look, or it won't update.
+- **Every change asks for a frame** (`PlanView.draw`), and a frame asks for the
+  next only while the camera glides or a wall fades. Something new that changes
+  the picture on its own has to call `draw` too.
+- **Shadows are drawn only when told** (`draw(true)`): turning the camera doesn't
+  move them.
+- What a thing owned on the graphics card is freed with it (`dispose.ts`). A
+  texture made for one object is marked with `own()`; cached ones stay.
 
 ## Three.js and SVG gotchas that surface far from their cause
 
@@ -779,7 +804,7 @@ permanent debug hook for this; add `window.__scene = scene` next to
   `${materialType}|${color}`) and each sets `.repeat` from its own
   width/length, they fight over the same object — whichever item's material
   gets built last in the loop wins for every other item on screen too. This
-  bit `getProceduralTexture` in `ThreeDView.tsx`: the fix caches the
+  bit `sideTexture` in `src/scene/item-textures.ts`: the fix caches the
   expensive/nondeterministic part (the seeded canvas drawing) but hands each
   caller a `.clone()` — cheap, since a clone shares the already-rendered
   canvas `.image` and only gets its own GPU upload — so `.repeat` stays

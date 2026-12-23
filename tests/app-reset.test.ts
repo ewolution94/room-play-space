@@ -39,6 +39,7 @@ describe("every key this app owns is covered by the prefix sweep", () => {
     "planner-custom-catalog-v1",
     "planner-settings-v1",
     "planner-theme",
+    "planner-palette",
     "planner-lang",
     "planner-tour-v1-done",
     "planner-sidebar-collapsed",

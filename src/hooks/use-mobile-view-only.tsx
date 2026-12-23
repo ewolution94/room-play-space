@@ -5,8 +5,7 @@ import { isPhoneViewport } from "@/lib/viewport";
  * A phone gets the stripped-down "view only" canvas instead of the editor: tools hidden,
  * floating panels as bottom sheets. What counts as a phone is decided by the viewport's short
  * side (isPhoneViewport in lib/viewport.ts), so a phone stays in view-only mode in both
- * orientations -- rotating to landscape only ever gives it more canvas room, which is what the
- * "rotate hint" suggests -- while a tablet, portrait included, gets the full editor.
+ * orientations, while a tablet, portrait included, gets the full editor.
  *
  * Until 2026-10-03 this was a flat 1024px width, the `lg` breakpoint, which also caught every
  * portrait iPad. Between 600px and `lg` the editor now uses its narrow layout: the sidebar
@@ -15,8 +14,7 @@ import { isPhoneViewport } from "@/lib/viewport";
 export interface MobileViewOnlyState {
   /** True on a phone, in either orientation. */
   isMobileViewOnly: boolean;
-  /** True when the viewport is taller than it is wide -- drives the
-   * "rotate to landscape" hint, independent of isMobileViewOnly itself. */
+  /** True when the viewport is taller than it is wide. */
   isPortrait: boolean;
 }
 
@@ -27,13 +25,8 @@ function readState(): MobileViewOnlyState {
   };
 }
 
-// Starts as a desktop and reads the real viewport right after mounting. That order dates from when
-// the server rendered the first version; nothing depends on it any more.
 export function useMobileViewOnly(): MobileViewOnlyState {
-  const [state, setState] = useState<MobileViewOnlyState>({
-    isMobileViewOnly: false,
-    isPortrait: false,
-  });
+  const [state, setState] = useState(readState);
 
   useEffect(() => {
     const update = () => setState(readState());

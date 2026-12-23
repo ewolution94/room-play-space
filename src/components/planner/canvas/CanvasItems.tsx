@@ -1,11 +1,15 @@
+import { itemFill, itemLine } from "@/lib/item-paint";
+import { itemLabel } from "@/lib/item-label";
+import { ItemSymbol } from "@/components/planner/ItemSymbol";
 import React from "react";
 import { RotateCw, Wand2 } from "lucide-react";
-import { readableText } from "@/lib/planner-math";
 import { PRESET_BY_KEY, getDefaultHeight } from "@/lib/planner-presets";
 import type { Item } from "@/types/planner";
 import { HoverTooltip } from "@/components/ui/hover-tooltip";
 
 interface CanvasItemsProps {
+  /** Whether an item's size goes under its name, where it fits. */
+  sizes: boolean;
   items: Item[];
   selectedIds: Set<string>;
   cm: (val: number) => number;
@@ -13,7 +17,6 @@ interface CanvasItemsProps {
   onRotateHandleDown: (e: React.PointerEvent, item: Item) => void;
   dragToRotateLabel: string;
   /** Tooltip clarifying the compact "L×W×H" figure on each box. */
-  dimsLabel: string;
   /** The same clarification printed inline after the numbers ("L×W×H" /
    * "L×B×H") -- three bare figures are ambiguous, and a tooltip only helps
    * someone who already thought to hover. */
@@ -42,16 +45,15 @@ interface CanvasItemsProps {
 // and rotate handle are drawn separately, over everything (SELECTION_Z). Openings are at 10-12.
 const LAYER_BASE_Z: Record<string, number> = { under: 2, main: 4, "on-top": 6, wall: 8 };
 const SELECTION_Z = 20;
-const LAYER_OPACITY: Record<string, number> = { under: 0.55, main: 1, "on-top": 0.92, wall: 0.85 };
 
 export function CanvasItems({
   items,
+  sizes,
   selectedIds,
   cm,
   onItemPointerDown,
   onRotateHandleDown,
   dragToRotateLabel,
-  dimsLabel,
   dimsAxesLabel,
   slopeIssues,
   warnings,
@@ -69,7 +71,7 @@ export function CanvasItems({
         // A real Kenney 3D model (see Preset.kitModel) whose color has been
         // changed away from the preset's own default is "tinted" -- the 3D
         // view recolors the model's original materials to match (see
-        // tintKitMaterial in ThreeDView.tsx), which is easy to forget was
+        // tintKitMaterial in src/scene/kit-cache.ts), which is easy to forget was
         // done since the 2D box here always just shows it.color regardless.
         // A quiet corner marker (see below) is the only 2D-side hint that
         // what's rendered in 3D isn't the model's stock appearance.
@@ -78,6 +80,7 @@ export function CanvasItems({
           !!preset?.kitModel && it.color.toLowerCase() !== preset.color.toLowerCase();
         const slopeIssue = slopeIssues?.get(it.id);
         const warning = warnings?.get(it.id);
+        const label = itemLabel(it, cm(1), items, sizes);
         return (
           <div
             key={it.id}
@@ -88,7 +91,7 @@ export function CanvasItems({
               top: cm(it.y),
               width: cm(it.width),
               height: cm(it.length),
-              color: readableText(it.color),
+              color: "var(--item-ink)",
               touchAction: "none",
               userSelect: "none",
               transform: `rotate(${it.rotation}deg)`,
@@ -96,15 +99,16 @@ export function CanvasItems({
               // The selection outline is drawn over this one, further down. The slope warning
               // still reads through via the badge there.
               outline: warning
-                ? "2px dashed #ef4444"
+                ? "2px dashed var(--ewo-bad)"
                 : slopeIssue
-                  ? "2px dashed #f59e0b"
+                  ? "2px dashed var(--ewo-warn)"
                   : undefined,
               outlineOffset: warning || slopeIssue ? 2 : undefined,
               zIndex: isSelected ? baseZ + 1 : baseZ,
             }}
             title={
               [
+                `${it.name}: ${round(it.length)} × ${round(it.width)} × ${round(it.height ?? getDefaultHeight(it.icon, it.kind))} cm ${dimsAxesLabel}`,
                 warning,
                 slopeIssue &&
                   `Needs ${Math.round(slopeIssue.required)} cm, only ${Math.round(slopeIssue.available)} cm available here`,
@@ -118,11 +122,11 @@ export function CanvasItems({
                 width x length rectangle even when the item is drawn as a
                 circle (e.g. a round table or rug). */}
             <div
-              className={`absolute inset-0 border border-foreground/30 ${layer === "on-top" ? "shadow-md" : "shadow-sm"}`}
+              className="absolute inset-0 border"
               style={{
-                background: it.color,
-                opacity: LAYER_OPACITY[layer] ?? 1,
-                borderRadius: shape === "circle" ? "50%" : "2px",
+                background: itemFill(it.color),
+                borderColor: itemLine(it.color),
+                borderRadius: shape === "circle" ? "50%" : "3px",
               }}
             />
             {isKitTinted && (
@@ -133,53 +137,33 @@ export function CanvasItems({
                 <Wand2 className="h-2.5 w-2.5" strokeWidth={3} />
               </span>
             )}
-            {(() => {
-              const minDim = Math.min(it.width, it.length);
-              const fontSize = minDim < 35 ? 8 : minDim < 55 ? 10 : 12;
-              const dimSize = minDim < 35 ? 7 : minDim < 55 ? 9 : 10;
-              return (
-                <div
-                  className="pointer-events-none relative flex flex-col items-center justify-center leading-tight"
-                  style={{
-                    maxWidth: "100%",
-                    maxHeight: "100%",
-                    overflow: "hidden",
-                    fontSize,
-                    padding: "2px 4px",
-                    wordBreak: "break-word",
-                  }}
-                >
-                  <HoverTooltip content={it.name}>
-                    <span
-                      style={{
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {it.name}
-                    </span>
-                  </HoverTooltip>
-                  {/* Length × Width × Height, with the axis order spelled
-                      out after it -- the numbers on their own don't say
-                      which is which, and this reordered the first two from
-                      the width×length it used to print. Height comes from
-                      the item's own value, falling back to its preset
-                      default -- the same number the 3D view and the slope
-                      fit-check use, so all three agree. The tooltip stays
-                      for the full wording (and the unit). */}
-                  <HoverTooltip content={dimsLabel}>
-                    <span style={{ fontSize: dimSize, opacity: 0.8 }}>
-                      {round(it.length)}×{round(it.width)}×
-                      {round(it.height ?? getDefaultHeight(it.icon, it.kind))}{" "}
-                      <span style={{ opacity: 0.7 }}>{dimsAxesLabel}</span>
-                    </span>
-                  </HoverTooltip>
-                </div>
-              );
-            })()}
+            <svg
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              viewBox={`0 0 ${it.width} ${it.length}`}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <ItemSymbol item={it} />
+            </svg>
+            {label && (
+              <div
+                className="pointer-events-none absolute left-1/2 top-1/2 flex flex-col items-center text-center text-xs font-medium leading-[15px]"
+                style={{
+                  width: label.width,
+                  height: label.height,
+                  justifyContent: label.low ? "flex-end" : "center",
+                  paddingBottom: label.low ? (layer === "under" ? 10 : 2) : 0,
+                  transform: `translate(-50%, -50%) rotate(${-it.rotation}deg)`,
+                }}
+              >
+                <span className="item-name">{it.name}</span>
+                {label.size && (
+                  <span className="item-name text-[11px] font-normal leading-[14px] tabular-nums">
+                    {round(it.width)} × {round(it.length)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         );
       })}
@@ -213,7 +197,7 @@ export function CanvasItems({
                 rotated item. */}
             {slopeIssue && (
               <span
-                className="pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-amber-950 shadow-sm"
+                className="pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-amber-950 shadow-sm"
                 style={{ transform: `translateX(-50%) rotate(${-it.rotation}deg)` }}
               >
                 {Math.round(slopeIssue.available)} cm · −{Math.round(slopeIssue.shortfall)} cm

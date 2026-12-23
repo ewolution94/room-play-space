@@ -13,16 +13,10 @@ export const Route = createFileRoute("/")({
 // hub" link can point at a URL that's always exactly the dashboard, never
 // subject to this redirect -- see routes/dashboard.tsx.
 function IndexRoute() {
-  const { settings, hydrated } = useSettings();
+  const { settings } = useSettings();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Wait for the real localStorage value -- settings is still
-    // DEFAULT_SETTINGS (quickEntry: false) before this, which would
-    // otherwise always bounce straight to /dashboard even for a user who
-    // has quick entry on.
-    if (!hydrated) return;
-
     if (settings.quickEntry && settings.lastActive) {
       // Each target resolves to its own system's route -- a standalone
       // single room is NOT reachable at /home/$homeId/room/$roomId
@@ -53,7 +47,7 @@ function IndexRoute() {
     }
 
     navigate({ to: "/dashboard", replace: true });
-  }, [hydrated, settings.quickEntry, settings.lastActive, navigate]);
+  }, [settings.quickEntry, settings.lastActive, navigate]);
 
   return null;
 }

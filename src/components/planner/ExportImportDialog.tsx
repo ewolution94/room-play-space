@@ -256,7 +256,7 @@ export function ExportImportDialog({
         <div className="space-y-4 py-1">
           {scopes.length > 1 && (
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {scopeLabel ?? (lang === "de" ? "Umfang" : "Scope")}
               </Label>
               <div
@@ -310,7 +310,7 @@ export function ExportImportDialog({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="export-filename"
-                  className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider"
+                  className="text-xs font-semibold text-muted-foreground"
                 >
                   {lang === "de" ? "Dateiname" : "Filename"}
                 </Label>
@@ -326,7 +326,7 @@ export function ExportImportDialog({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   {lang === "de" ? "Vorschau" : "Preview"}
                 </Label>
                 <SummaryCard lines={exportPreview.summaryLines} />
@@ -399,7 +399,7 @@ export function ExportImportDialog({
               {!parseError && importValidation?.ok && (
                 <>
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    <Label className="text-xs font-semibold text-muted-foreground">
                       {lang === "de" ? "Vorschau" : "Preview"}
                     </Label>
                     <SummaryCard lines={importValidation.summaryLines} />

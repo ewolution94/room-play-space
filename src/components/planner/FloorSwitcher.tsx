@@ -70,7 +70,7 @@ export function FloorSwitcher({
                 onClick={() => onSelectFloor(floor.id)}
                 className={`h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
                   isActive
-                    ? "bg-gradient-to-r from-teal-600 to-sky-600 text-white shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
@@ -81,9 +81,9 @@ export function FloorSwitcher({
         })}
       </div>
 
-      <HoverTooltip content={lang === "de" ? "Geschoss hinzufügen" : "Add floor"}>
+      <HoverTooltip content={lang === "de" ? "Etage hinzufügen" : "Add floor"}>
         <button
-          aria-label={lang === "de" ? "Geschoss hinzufügen" : "Add floor"}
+          aria-label={lang === "de" ? "Etage hinzufügen" : "Add floor"}
           type="button"
           onClick={onAddFloor}
           className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -93,10 +93,10 @@ export function FloorSwitcher({
       </HoverTooltip>
 
       <Popover open={manageOpen} onOpenChange={setManageOpen}>
-        <HoverTooltip content={lang === "de" ? "Geschosse verwalten" : "Manage floors"}>
+        <HoverTooltip content={lang === "de" ? "Etagen verwalten" : "Manage floors"}>
           <PopoverTrigger asChild>
             <button
-              aria-label={lang === "de" ? "Geschosse verwalten" : "Manage floors"}
+              aria-label={lang === "de" ? "Etagen verwalten" : "Manage floors"}
               type="button"
               className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
@@ -111,7 +111,7 @@ export function FloorSwitcher({
         >
           <div className="mb-1.5 flex items-center gap-1.5 px-1 text-xs font-semibold text-muted-foreground">
             <Layers className="h-3.5 w-3.5" />
-            <span>{lang === "de" ? "Geschosse" : "Floors"}</span>
+            <span>{lang === "de" ? "Etagen" : "Floors"}</span>
           </div>
           <FloorManageList
             floors={floors}
@@ -323,9 +323,9 @@ function FloorRow({
         }}
         className="h-7 min-w-0 flex-1 cursor-text rounded-md border border-transparent bg-transparent px-1.5 text-xs font-medium outline-none focus:border-input focus:bg-background"
       />
-      <HoverTooltip content={lang === "de" ? "Geschoss löschen" : "Delete floor"}>
+      <HoverTooltip content={lang === "de" ? "Etage löschen" : "Delete floor"}>
         <button
-          aria-label={lang === "de" ? "Geschoss löschen" : "Delete floor"}
+          aria-label={lang === "de" ? "Etage löschen" : "Delete floor"}
           type="button"
           disabled={total <= 1}
           onClick={() => onDeleteFloor(floor.id)}

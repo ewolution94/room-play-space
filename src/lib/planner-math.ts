@@ -627,6 +627,56 @@ export function snapRotation(deg: number, step: number | null, magnet = 3): numb
   return Math.abs(n - right) <= magnet ? right % 360 : n;
 }
 
+/**
+ * The free spot closest to `want`: right there when nothing is in the way, otherwise up against
+ * whatever is. For furniture dropped onto the plan. null when nothing is free within `reach` cm.
+ */
+export function nearestFreeSpot(
+  item: Item,
+  want: Point,
+  others: Item[],
+  corners: Point[],
+  collisionEnabled = true,
+  reach = 150,
+): Point | null {
+  const at = (x: number, y: number) => clampPos(item, corners, x, y);
+  const free = (p: Point) =>
+    !collidesWithOthers({ ...item, ...p }, others, undefined, collisionEnabled);
+  const start = at(want.x, want.y);
+  if (free(start)) return start;
+
+  const step = 10;
+  let best: Point | null = null;
+  let bestDistance = Infinity;
+  const consider = (dx: number, dy: number) => {
+    const p = at(start.x + dx, start.y + dy);
+    const distance = Math.hypot(p.x - start.x, p.y - start.y);
+    if (distance < bestDistance && free(p)) {
+      best = p;
+      bestDistance = distance;
+    }
+  };
+  // Rings outwards; once a ring is farther than what was found, nothing closer can follow.
+  for (let r = step; r <= reach && r <= bestDistance; r += step) {
+    for (let d = -r; d <= r; d += step) {
+      consider(d, -r);
+      consider(d, r);
+      consider(-r, d);
+      consider(r, d);
+    }
+  }
+  if (!best) return null;
+  // Back towards where it was wanted, until it touches.
+  let near: Point = best;
+  let blocked = start;
+  for (let i = 0; i < 6; i++) {
+    const middle = at((near.x + blocked.x) / 2, (near.y + blocked.y) / 2);
+    if (free(middle)) near = middle;
+    else blocked = middle;
+  }
+  return near;
+}
+
 export function findFreeSpot(
   item: Item,
   others: Item[],

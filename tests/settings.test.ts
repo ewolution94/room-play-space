@@ -1,6 +1,6 @@
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, DEFAULT_VIEW, loadSettings, saveSettings } from "@/lib/settings";
 import { HOMES_KEY, createHome, saveHomes, saveActiveHomeId } from "@/lib/homes";
 import { MULTI_FLOORS_KEY, createFloor } from "@/lib/floors";
 import type { PlannerSettings, RoomLayout } from "@/types/planner";
@@ -163,10 +163,12 @@ describe("loadSettings / saveSettings", () => {
   test("round-trips every field", () => {
     const settings: PlannerSettings = {
       lang: "de",
+      langChoice: "de",
       quickEntry: true,
       defaultView: "3d",
       defaultZoom: 1.5,
       collisionDefault: false,
+      view: { ...DEFAULT_VIEW, grid: false, homeFurniture: false, sunAngle: 200, wallFade: 0 },
       lastActive: { type: "home", homeId: "h1" },
     };
     saveSettings(settings);
@@ -182,6 +184,22 @@ describe("loadSettings / saveSettings", () => {
     assert.equal(loaded.lang, DEFAULT_SETTINGS.lang);
     assert.equal(loaded.defaultZoom, DEFAULT_SETTINGS.defaultZoom);
     assert.equal(loaded.quickEntry, true);
+  });
+
+  test("the system's language stays a choice, not the language it gave", () => {
+    saveSettings({ ...DEFAULT_SETTINGS, langChoice: "system", lang: "de" });
+    assert.equal(JSON.parse(ls().getItem(SETTINGS_KEY)!).lang, "system");
+    assert.equal(loadSettings().langChoice, "system");
+  });
+
+  test("a view option that's missing, the wrong kind or out of range takes its default", () => {
+    writeRawSettings({ view: { grid: "yes", snap: false, sunAngle: 900, wallFade: -1 } });
+    assert.deepEqual(loadSettings().view, { ...DEFAULT_VIEW, snap: false });
+  });
+
+  test("settings saved before the view options existed get them all", () => {
+    writeRawSettings({ view: undefined });
+    assert.deepEqual(loadSettings().view, DEFAULT_VIEW);
   });
 
   test("unparseable JSON falls back to the defaults", () => {

@@ -592,7 +592,7 @@ export function clampRoomResize(
         other.id !== room.id &&
         // Width/length resizing only ever reaches a plain rectangular room
         // (the Inspector hides/guards these fields for a polygon hallway --
-        // see updateSelectedRoom in MultiRoomCanvas.tsx), so the room being
+        // see patchRoomLayout below), so the room being
         // resized is correctly a synthesized rectangle here; the other room
         // uses its real shape (globalCorners), so growing up to the edge of
         // a hallway's actual notch is allowed instead of being blocked by
@@ -628,4 +628,24 @@ export function clampRoomResize(
     width: room.width + (requestedWidth - room.width) * lo,
     length: room.length + (requestedLength - room.length) * lo,
   };
+}
+
+/**
+ * A room with some of its fields changed. A new width or length is cut down to what fits between its
+ * neighbours and takes the corners along; an L or T has no such size to set, so there it's ignored.
+ */
+export function patchRoomLayout(
+  rooms: RoomLayout[],
+  roomId: string,
+  patch: Partial<RoomLayout>,
+  collisionEnabled: boolean,
+): RoomLayout[] {
+  return rooms.map((r) => {
+    if (r.id !== roomId) return r;
+    const { width, length, ...rest } = patch;
+    const isPolygon = !!r.corners && r.corners.length !== 4;
+    if (isPolygon || (width === undefined && length === undefined)) return { ...r, ...rest };
+    const size = clampRoomResize(r, width ?? r.width, length ?? r.length, rooms, collisionEnabled);
+    return { ...r, ...rest, ...size, corners: rectCorners({ x: 0, y: 0, ...size }) };
+  });
 }

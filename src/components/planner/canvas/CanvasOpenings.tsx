@@ -47,7 +47,6 @@ interface CanvasOpeningsProps {
    * window becomes a no-op instead of selecting/moving it, so the gesture
    * passes through untouched to the stage's own pan handler -- on mobile,
    * a drag anywhere on the canvas should only ever pan the view. */
-  viewOnly?: boolean;
   /** Door or window id -> the items in its way (lib/clearance.ts): drawn red, and counted in
    * the tooltip. */
   blockedOpenings?: Map<string, string[]>;
@@ -66,7 +65,6 @@ export function CanvasOpenings({
   selectedOpeningId,
   setSelectedOpeningId,
   openWalls,
-  viewOnly,
   blockedOpenings,
 }: CanvasOpeningsProps) {
   const coarse = useCoarsePointer();
@@ -95,7 +93,6 @@ export function CanvasOpenings({
               cm={cm}
               lang={lang}
               isSelected={selectedOpeningId === o.id}
-              viewOnly={viewOnly}
               hitPad={coarse ? 12 : 4}
               onSelect={() => setSelectedOpeningId(o.id)}
               pushHistoryOnChange={pushHistoryOnChange}
@@ -108,7 +105,7 @@ export function CanvasOpenings({
         // An opening whose span actually overlaps an open interval on its
         // wall has nothing to hang a door/window on there -- mirrors the
         // same string-vs-numeric wall key convention used throughout (see
-        // ThreeDView.tsx's identical colorKey derivation).
+        // src/scene/walls.ts's identical colorKey derivation).
         const wallKey = typeof o.wall === "string" ? o.wall : String(o.wall);
         const openIntervals = openWalls.get(wallKey) ?? [];
         const oStart = o.position;
@@ -174,8 +171,8 @@ export function CanvasOpenings({
         // Get opening color or fall back to default styling
         const blockedBy = blockedOpenings?.get(o.id)?.length ?? 0;
         const frameColor = blockedBy
-          ? "#ef4444"
-          : o.color || (isGlazed ? "rgb(14, 165, 233)" : "#475569");
+          ? "var(--ewo-bad)"
+          : o.color || (isGlazed ? "var(--glass-line)" : "var(--wall)");
 
         // Calculate paths for door swing in 2D. A terrace door swings like
         // any other door -- that's most of the point of drawing one in plan,
@@ -250,9 +247,8 @@ export function CanvasOpenings({
           // Linear gradient window tint with custom frame border color
           visualStyle.background = o.color
             ? `linear-gradient(rgba(56, 189, 248, 0.25), rgba(56, 189, 248, 0.25)), ${o.color}`
-            : "linear-gradient(rgba(56, 189, 248, 0.35), rgba(56, 189, 248, 0.35)), var(--background)";
+            : "var(--glass)";
           visualStyle.border = `1.5px solid ${frameColor}`;
-          visualStyle.boxShadow = "0 0 4px rgba(56, 189, 248, 0.4)";
           visualStyle.borderRadius = "1px";
         }
 
@@ -261,7 +257,6 @@ export function CanvasOpenings({
           // leaving the event completely untouched lets it bubble up to
           // the stage's own pan handler, same as if this element weren't
           // here at all.
-          if (viewOnly) return;
           e.stopPropagation();
           e.preventDefault();
 
@@ -355,7 +350,7 @@ export function CanvasOpenings({
                         d={p.leaf}
                         fill="none"
                         stroke={frameColor}
-                        className={o.color ? "" : "stroke-slate-600 dark:stroke-slate-300"}
+                        className={o.color ? "" : "stroke-[var(--wall)]"}
                         strokeWidth="1.5"
                       />
                       {/* Swing Arc (Dashed) */}
@@ -363,7 +358,7 @@ export function CanvasOpenings({
                         d={p.arc}
                         fill="none"
                         stroke={frameColor}
-                        className={o.color ? "" : "stroke-slate-400 dark:stroke-slate-500"}
+                        className={o.color ? "" : "stroke-muted-foreground"}
                         strokeWidth="1.2"
                         strokeDasharray="3,3"
                         opacity="0.9"
@@ -430,7 +425,6 @@ function RoofWindowOnPlan({
   cm,
   lang,
   isSelected,
-  viewOnly,
   hitPad,
   onSelect,
   pushHistoryOnChange,
@@ -446,7 +440,6 @@ function RoofWindowOnPlan({
   cm: (val: number) => number;
   lang: string;
   isSelected: boolean;
-  viewOnly?: boolean;
   hitPad: number;
   onSelect: () => void;
   pushHistoryOnChange: () => void;
@@ -469,11 +462,10 @@ function RoofWindowOnPlan({
   const cy = geo.footprint.reduce((sum, p) => sum + p.y, 0) / 4;
   const depth = geo.highOff - geo.lowOff;
   const thetaDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const frame = o.color || "rgb(14, 165, 233)";
+  const frame = o.color || "var(--glass-line)";
   const rise = ceilingHeight - slope.kneeHeight;
 
   const onDown = (e: React.PointerEvent) => {
-    if (viewOnly) return;
     e.stopPropagation();
     e.preventDefault();
     onSelect();
@@ -550,7 +542,7 @@ function RoofWindowOnPlan({
           style={{
             position: "absolute",
             inset: hitPad,
-            background: "rgba(56, 189, 248, 0.22)",
+            background: "color-mix(in oklab, var(--glass) 70%, transparent)",
             border: `1.5px dashed ${frame}`,
             borderRadius: 2,
             outline: isSelected ? "2px solid var(--primary)" : undefined,

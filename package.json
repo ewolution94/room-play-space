@@ -1,7 +1,11 @@
 {
   "name": "planum",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css",
+    "src/main.tsx",
+    "vendor/ewo/elements/*.js"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

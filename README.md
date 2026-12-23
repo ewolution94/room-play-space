@@ -16,7 +16,7 @@ browser.
 ## Features
 
 - **Sloped ceilings, described the way you'd measure them** — a slope is
-  attached to a *wall*, not modelled as roof geometry: a knee-wall height
+  attached to a _wall_, not modelled as roof geometry: a knee-wall height
   ("Kniestock") and a horizontal run into the room. Two numbers you can take
   with a tape measure. PLANUM then flags every placed item that no longer
   fits under the resulting ceiling — the thing a flat 2D floor plan can
@@ -76,10 +76,12 @@ browser.
   stand in a door's swing, or reach above the sill right in front of a window
   get a red outline, and the door or window turns red, on the plan and in the
   Elements list. Rugs, and things sitting on other furniture, don't count.
-- **Share a room as a link** — File → Share link… copies a link that opens
-  a preview of the room, with "Open as a new room" to keep a copy. The room
-  travels inside the link itself (compressed, after the `#`), so it never
-  reaches a server; a furnished room is around 1.5 KB of link.
+- **Share a room or a whole home as a link** — File → Share link…, or a plan's
+  menu on the dashboard. The plan travels inside the link itself, after the `#`,
+  so it never reaches a server; whoever opens it can look around, on a phone too,
+  and keep a copy.
+- **Back up everything** — one file with every home, room and catalog item, from
+  Settings → Your data. Restoring only adds: what's here is never overwritten.
 - **A printable blueprint** — File → Print blueprint (PDF)… prints the plan
   with every item numbered, the overall dimensions and a 1 m scale bar, plus
   the numbered furniture list with sizes and the doors and windows; "Save as
@@ -96,15 +98,15 @@ npm install
 npm run dev
 ```
 
-| Command                             | What it does                                    |
-| ----------------------------------- | ----------------------------------------------- |
-| `npm run dev`                       | Vite dev server on port 8080.                    |
-| `npm run build`                     | Production build.                                |
-| `npm start`                         | Serves the build (`server/server.mjs`).          |
-| `npm test`                          | Unit tests, `node:test`, no framework.           |
-| `npm run test:e2e`                  | Builds, then drives the app in a real browser.   |
-| `npm run lint`                      | ESLint and Prettier.                             |
-| `npm run check`                     | Type-check.                                      |
+| Command            | What it does                                   |
+| ------------------ | ---------------------------------------------- |
+| `npm run dev`      | Vite dev server on port 8080.                  |
+| `npm run build`    | Production build.                              |
+| `npm start`        | Serves the build (`server/server.mjs`).        |
+| `npm test`         | Unit tests, `node:test`, no framework.         |
+| `npm run test:e2e` | Builds, then drives the app in a real browser. |
+| `npm run lint`     | ESLint and Prettier.                           |
+| `npm run check`    | Type-check.                                    |
 
 Run `test:e2e` before a push: it covers what unit tests can't reach (dragging,
 snapping, undo, the floating inspector, 3D, share links, files, old data, the
@@ -119,7 +121,7 @@ over `run` centimetres measured perpendicular into the room.
 
 The floor polygon is never touched by this — footprint, collision and
 furniture clamping all stay exactly as they are for a plain rectangular
-room. What the slope changes is the *available height* at a given point,
+room. What the slope changes is the _available height_ at a given point,
 which is what `checkItemFitsUnderSlopes` uses to tell you that a 200 cm
 wardrobe cannot stand where the ceiling is 120 cm.
 
@@ -135,18 +137,27 @@ to keep, and an edit that would break one is refused with the reason.
 `src/lib/wall-slopes.ts` has the full reasoning; `docs/LEARNINGS.md` covers
 how it interacts with the canvas and the 3D renderer.
 
+## Look
+
+Every colour the app has is a CSS variable at the top of `src/styles.css`, once for light and once for
+dark, in the default theme (Teal); the other five are blocks like those in `src/themes.css`, listed in
+`src/lib/palettes.ts` and held to their contrast by `tests/palettes.test.ts`. Furniture is drawn in its own colour, thinned
+(`src/lib/item-paint.ts`), with a symbol inside (`src/components/planner/ItemSymbol.tsx`). The settings
+sheet, typeface and tokens are Folio's (`vendor/ewo`).
+
 ## Where your data lives
 
 Everything is in `localStorage` — no account, no server, no sync. The keys:
 
-| Key                          | Holds                                          |
-| ---------------------------- | ---------------------------------------------- |
-| `planner-homes-v1`           | Homes, each with its floors and rooms.          |
-| `planner-single-rooms`       | Standalone rooms with no building around them.  |
-| `planner-custom-catalog-v1`  | "My Own Catalog" saved items.                   |
-| `planner-settings-v1`        | Language, default view/zoom, collision default. |
-| `planner-theme`              | Light/dark.                                     |
-| `planner-unreadable-v1`      | Text of a store that couldn't be parsed, kept.  |
+| Key                         | Holds                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `planner-homes-v1`          | Homes, each with its floors and rooms.                                         |
+| `planner-single-rooms`      | Standalone rooms with no building around them.                                 |
+| `planner-custom-catalog-v1` | "My Own Catalog" saved items.                                                  |
+| `planner-settings-v1`       | Language (or the system's), start view and zoom, collision, every view option. |
+| `planner-theme`             | Light or dark; missing means the system's.                                     |
+| `planner-palette`           | The colour theme; missing means Teal.                                          |
+| `planner-unreadable-v1`     | Text of a store that couldn't be parsed, kept.                                 |
 
 Two older key generations (`planner-multi-floors`, `planner-multi-rooms`) are
 still read as migration sources, so a returning user's old layouts are picked
@@ -190,33 +201,45 @@ room-play-space/
 │   ├── routes/             dashboard, /room/$roomId, /home/$homeId/room/$roomId…
 │   │                       (routeTree.gen.ts is generated; rooms.* redirect old links)
 │   ├── components/
-│   │   ├── dashboard/      Dashboard, HomesList, SingleRoomsList, create flows
+│   │   ├── dashboard/      Dashboard, PlansGrid (your plans), NewPlan (the ways to start)
+│   │   ├── viewer/         PlanViewer: rooms, homes and shared links to look at (every phone)
 │   │   ├── planner/
-│   │   │   ├── canvas/     CanvasArea, CanvasItems, CanvasSlopes, CanvasRuler…
-│   │   │   ├── sidebar/    catalog, My Catalog, inspector, openings dialogs
-│   │   │   ├── ThreeDView.tsx        the 3D walkthrough
+│   │   │   ├── canvas/     the room's plan: CanvasArea, RoomFloor, CanvasItems, CanvasRuler…
+│   │   │   ├── home/       the home's plan: RoomCard, RoomThumbnail
+│   │   │   ├── stage/      what both plans use: the floating panel, the view options
+│   │   │   ├── inspector/  what's selected: an item, a door or window, the room
+│   │   │   ├── sidebar/    catalog, My Catalog, openings dialogs
+│   │   │   ├── ThreeDView.tsx        the 3D view's canvas and controls
 │   │   │   └── MultiRoomCanvas.tsx   the floor overview
 │   │   ├── room-creation/  IKEA-style room wizard + shape canvas
 │   │   └── ui/             shadcn primitives
+│   ├── scene/              the 3D scene, three.js without React: plan-view.ts (camera, sun,
+│   │                       drawing only when something changed), scene-content.ts (replaces
+│   │                       only what looks different), walls, items, lamps, fade
 │   ├── lib/
+│   │   ├── item-drag.ts, room-drag.ts   moving and turning, as plain functions
+│   │   ├── full-backup.ts        everything in one file, and back
+│   │   ├── share.ts, home-share.ts   links that carry a room or a home
+│   │   ├── history.ts            undo and redo, for a room and for a floor
 │   │   ├── planner-math.ts       collision, clamping, on-top elevation
 │   │   ├── wall-slopes.ts        sloped-ceiling geometry + fit checks
 │   │   ├── hallway-shapes.ts     N-corner polygon helpers, wall indexing
 │   │   ├── room-shapes.ts        L/T/U/cut-corner templates, wall dragging
 │   │   ├── room-adjacency.ts     shared-wall detection between rooms
-│   │   ├── planner-presets.ts    the 208-item catalog
+│   │   ├── planner-presets.ts    the 208-item catalog (entries in presets/)
 │   │   ├── ikea-catalog.ts       33 real IKEA items
-│   │   ├── procedural-models.ts  3D geometry for presets with no .glb
+│   │   ├── procedural-models.ts  3D geometry for presets with no .glb (in procedural/)
 │   │   ├── homes.ts / floors.ts / single-rooms.ts   persistence + migration
 │   │   └── planner-translations.ts  EN/DE strings
-│   ├── hooks/use-room-planner.ts    the planner state machine
+│   ├── hooks/              use-room-planner.ts puts the room editor together from use-history,
+│   │                       use-item-moving, use-item-editing, use-room-openings and use-stage
 │   └── types/planner.ts
 ├── tests/                  node:test files covering the lib modules (geometry,
 │                           persistence, catalogs) and the static drawings
 │                           (floor patterns, the room plan)
 ├── tests/e2e/              the browser tests, and data an earlier version wrote
 ├── docs/LEARNINGS.md       the geometry/rendering write-up — read before
-│                           touching planner-math, hallway-shapes, ThreeDView
+│                           touching planner-math, hallway-shapes, src/scene
 ├── docs/*-PROPOSAL.md      the design write-ups for homes and sloped walls
 ├── public/models/          the .glb models the app loads; the raw Kenney kit
 │                           they came from isn't in git (/resources/ is ignored)
@@ -245,7 +268,8 @@ Portainer stack on the NAS pulls (`deploy/portainer-stack.yml`, kept in sync
 with the live one). A push to `release` is a production deploy.
 
 Visits are counted by Census, the self-hosted, cookieless counter: the server
-forwards `/_e.js` and `/_e` to it (`server/census.mjs`) when `PLANUM_CENSUS` is
+forwards `/_e.js` and `/_e` to it (`server/census.mjs`), and `/_f` for the feedback
+button to Dashboard (`server/feedback.mjs`, `DASHBOARD_URL`), when `PLANUM_CENSUS` is
 set, and does nothing otherwise. Layouts never leave the browser either way.
 
 ## What this deliberately doesn't do

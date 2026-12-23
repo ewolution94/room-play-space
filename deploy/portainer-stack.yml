@@ -24,6 +24,8 @@ services:
       - PORT=3000
       # Visit counting (census.js): Census's ingest, reached over the ewolution network.
       - PLANUM_CENSUS=http://census:4901
+      # The feedback button (feedback.mjs): Dashboard's apps' port, over the same network.
+      - DASHBOARD_URL=http://dashboard:8081
     networks:
       - ewolution
     labels:

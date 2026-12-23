@@ -156,7 +156,7 @@ describe("kitModel catalog data (planner-presets.ts)", () => {
     }
   });
 
-  test("every kitModel.file actually exists in public/models/kenney/ (the path ThreeDView.tsx fetches at runtime)", () => {
+  test("every kitModel.file actually exists in public/models/kenney/ (the path src/scene/kit-cache.ts fetches at runtime)", () => {
     for (const p of withKitModel) {
       const filePath = path.join(KIT_MODELS_DIR, p.kitModel!.file);
       assert.ok(

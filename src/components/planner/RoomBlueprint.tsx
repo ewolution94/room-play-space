@@ -49,7 +49,7 @@ export function RoomBlueprint({
   });
 
   return (
-    <div className="hidden print:block bg-white text-[11px] text-black [print-color-adjust:exact]">
+    <div className="on-paper hidden print:block bg-white text-[11px] text-black [print-color-adjust:exact]">
       <header className="mb-3 flex items-baseline justify-between border-b border-black/30 pb-2">
         <div>
           <h1 className="text-lg font-semibold">{name}</h1>

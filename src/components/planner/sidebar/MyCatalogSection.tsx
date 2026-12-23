@@ -1,3 +1,4 @@
+import type { StartCatalogDrag } from "@/hooks/use-catalog-drag";
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,8 +13,8 @@ import { toast } from "sonner";
 
 interface MyCatalogSectionProps {
   lang: string;
-  threeDActive: boolean;
   addPreset: (preset: Preset) => void;
+  startCatalogDrag: StartCatalogDrag;
   customCatalog: UseCustomCatalogReturn;
   openSaveDialog: (draft: CatalogSaveDraft) => void;
 }
@@ -28,8 +29,8 @@ interface MyCatalogSectionProps {
  */
 export function MyCatalogSection({
   lang,
-  threeDActive,
   addPreset,
+  startCatalogDrag,
   customCatalog,
   openSaveDialog,
 }: MyCatalogSectionProps) {
@@ -41,7 +42,7 @@ export function MyCatalogSection({
   const buildCatalogExportPreview = () => ({
     summaryLines: [
       lang === "de"
-        ? `${customCatalog.items.length} Elemente`
+        ? `${customCatalog.items.length} Objekte`
         : `${customCatalog.items.length} items`,
     ],
     filename: buildExportFilename(lang === "de" ? "mein-katalog" : "my-catalog"),
@@ -62,7 +63,7 @@ export function MyCatalogSection({
     return {
       ok: true as const,
       summaryLines: [
-        lang === "de" ? `${parsed.data.length} Elemente` : `${parsed.data.length} items`,
+        lang === "de" ? `${parsed.data.length} Objekte` : `${parsed.data.length} items`,
       ],
     };
   };
@@ -120,7 +121,7 @@ export function MyCatalogSection({
         title={lang === "de" ? "Katalog exportieren" : "Export My Catalog"}
         description={
           lang === "de"
-            ? "Speichert deine gespeicherten Katalog-Elemente als JSON-Datei."
+            ? "Speichert deinen Katalog als JSON-Datei."
             : "Saves your saved custom catalog items as a JSON file."
         }
         scopes={catalogScopes}
@@ -146,11 +147,11 @@ export function MyCatalogSection({
         {customCatalog.items.length === 0 ? (
           <p className="text-[11px] text-muted-foreground text-center py-4 px-2 leading-relaxed">
             {lang === "de"
-              ? "Noch keine gespeicherten Elemente. Wähle ein platziertes Möbelstück aus und nutze „Zu meinem Katalog speichern“ im Eigenschaften-Editor."
-              : "No saved items yet. Select a placed item on the canvas and use “Save to My Catalog” in the Inspector."}
+              ? "Noch nichts gespeichert. Wähle ein Objekt im Raum aus und dann in seinen Details „In meinem Katalog speichern“."
+              : "Nothing saved yet. Select an item in the room, then “Save to My Catalog” in its details."}
           </p>
         ) : (
-          <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
+          <div className="space-y-1">
             {[...customCatalog.items]
               .sort((a, b) => b.createdAt - a.createdAt)
               .map((item) => {
@@ -159,14 +160,13 @@ export function MyCatalogSection({
                   <div
                     key={item.id}
                     onClick={() => {
-                      if (threeDActive) return;
                       addPreset(customCatalogItemToPreset(item));
                     }}
-                    className={`flex items-center justify-between gap-2 p-1.5 rounded-md border text-xs transition-all duration-200 bg-background/40 border-border/40 ${
-                      threeDActive
-                        ? "opacity-50 pointer-events-none"
-                        : "cursor-pointer hover:bg-accent/40 hover:border-primary/50"
-                    }`}
+                    onPointerDown={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      startCatalogDrag(e, customCatalogItemToPreset(item));
+                    }}
+                    className={`flex touch-pan-y select-none items-center justify-between gap-2 p-1.5 rounded-md border text-xs transition-all duration-200 bg-background/40 border-border/40 cursor-pointer hover:bg-accent/40 hover:border-primary/50`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
@@ -178,15 +178,14 @@ export function MyCatalogSection({
                       </HoverTooltip>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-[10px] text-muted-foreground">
-                        {item.w}×{item.l}cm
+                      <span className="text-xs text-muted-foreground">
+                        {item.w} × {item.l} cm
                       </span>
                       <HoverTooltip content={lang === "de" ? "Bearbeiten" : "Edit"}>
                         <Button
                           aria-label={lang === "de" ? "Bearbeiten" : "Edit"}
                           variant="ghost"
                           size="icon"
-                          disabled={threeDActive}
                           className="h-5 w-5 hover:bg-primary/10 hover:text-primary disabled:opacity-40 disabled:pointer-events-none"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -217,7 +216,6 @@ export function MyCatalogSection({
                           aria-label={lang === "de" ? "Löschen" : "Delete"}
                           variant="ghost"
                           size="icon"
-                          disabled={threeDActive}
                           className="h-5 w-5 hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 disabled:pointer-events-none"
                           onClick={(e) => {
                             e.stopPropagation();

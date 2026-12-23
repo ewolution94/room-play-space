@@ -37,8 +37,8 @@ async function until(check, what, ms = 5000) {
 const stored = (page, key) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), key);
 const button = (page, name) => page.getByRole("button", { name, exact: true });
-/** An item on the plan, by its name. */
-const item = (page, name) => page.locator(".cursor-all-scroll", { hasText: name }).first();
+/** An item on the plan, by its name: from its tooltip, as a name that doesn't fit isn't drawn. */
+const item = (page, name) => page.locator(`.cursor-all-scroll[title^="${name}: "]`).first();
 
 const box = (id, name, x, y, extra = {}) => ({
   id,
@@ -80,13 +80,12 @@ async function openRoom(t, page, id = "r1") {
   const [{ items }] = await stored(page, ROOMS);
   await item(page, items[0].name).waitFor();
   await page.waitForTimeout(500);
-  const text = await page.getByText(/1cm ≈/).textContent();
-  return Number(/≈ ([\d.]+)px/.exec(text)[1]);
+  return Number(await page.locator("#tour-canvas").getAttribute("data-px-per-cm"));
 }
 
 /** Drags in small steps, as a hand would; `keys` are held for the whole drag. */
 async function drag(page, locator, dx, dy, { keys = [], at } = {}) {
-  const b = await locator.boundingBox();
+  const b = at ? null : await locator.boundingBox();
   const from = at ?? { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -126,6 +125,23 @@ const EMPTY_HOME = [
           room({ id: "b", name: "Bath", width: 200, length: 300, x: 800, y: 200 }),
         ],
       },
+    ],
+  },
+];
+
+const TWO_FLOORS = [
+  {
+    ...EMPTY_HOME[0],
+    floors: [
+      {
+        id: "f1",
+        name: null,
+        rooms: [
+          { ...EMPTY_HOME[0].floors[0].rooms[0], items: [box("i1", "Crate", 100, 100)] },
+          { ...EMPTY_HOME[0].floors[0].rooms[1], x: 600 },
+        ],
+      },
+      { id: "f2", name: null, rooms: [room({ id: "c", name: "Attic", x: 200, y: 200 })] },
     ],
   },
 ];
@@ -227,7 +243,7 @@ export const tests = {
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
     await page.mouse.down();
     // A quarter turn, close to a right angle: eased onto it.
-    await page.mouse.move(b.x + b.width + 40, b.y + b.height / 2 + 2, { steps: 12 });
+    await page.mouse.move(b.x + b.width + 40, b.y + b.height / 2 - 1, { steps: 12 });
     await page.mouse.up();
     await until(async () => (await itemOf(page, "i1")).rotation === 90, "the quarter turn");
     await page.keyboard.press("Control+d");
@@ -261,6 +277,135 @@ export const tests = {
     assert.equal(await button(page, "Sofa").count(), 0);
   },
 
+  async "a room and a home open with nothing lying on them"(t) {
+    const covered = (page, plan) =>
+      page.evaluate((selector) => {
+        const boxes = [...document.querySelectorAll(selector)].map((e) =>
+          e.getBoundingClientRect(),
+        );
+        const r = {
+          left: Math.min(...boxes.map((b) => b.left)),
+          right: Math.max(...boxes.map((b) => b.right)),
+          top: Math.min(...boxes.map((b) => b.top)),
+          bottom: Math.max(...boxes.map((b) => b.bottom)),
+        };
+        return [...document.querySelectorAll("[data-covers-plan]")]
+          .map((p) => p.getBoundingClientRect())
+          .filter((q) => q.width > 0)
+          .filter(
+            (q) => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top,
+          ).length;
+      }, plan);
+    // Crates in the corners stand for the room.
+    const items = [box("a", "Crate", 5, 5), box("b", "Chest", 435, 335)];
+    const page = await t.page(withRoom({ items }));
+    await openRoom(t, page);
+    assert.equal(await covered(page, ".cursor-all-scroll"), 0, "room");
+
+    const home = await t.page({ storage: fixture.storage });
+    await home.goto(`${t.base}/dashboard`);
+    await home
+      .getByRole("link", { name: /My Home/ })
+      .first()
+      .click();
+    await home.locator("svg text", { hasText: "Living Room" }).waitFor();
+    await home.waitForTimeout(500);
+    assert.equal(await covered(home, "#home-stage .cursor-all-scroll"), 0, "home");
+  },
+
+  async "furniture is dragged from the catalogue to its spot"(t) {
+    const page = await t.page(withRoom({ items: [box("i1", "Crate", 220, 170)] }));
+    const px = await openRoom(t, page);
+    const tile = button(page, "Office chair");
+    const b = await tile.boundingBox();
+    const crate = await item(page, "Crate").boundingBox();
+    const items = async () => (await stored(page, ROOMS))[0].items;
+    const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const to = { x: crate.x + crate.width / 2 + 120 * px, y: crate.y + crate.height / 2 + 90 * px };
+    const pull = async (x, y, { drop = true } = {}) => {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 12 });
+      if (drop) await page.mouse.up();
+      await page.waitForTimeout(400);
+    };
+    await pull(to.x, to.y);
+    const [, chair] = await items();
+    near(chair.x + chair.width / 2, 250 + 120, 4, "where it was let go, across");
+    near(chair.y + chair.length / 2, 200 + 90, 4, "where it was let go, down");
+    await button(page, "Undo").click();
+    await until(async () => (await items()).length === 1, "one undo to take it back");
+
+    // On top of the crate: it lands beside it, touching.
+    await pull(crate.x + crate.width / 2 + 10 * px, crate.y + crate.height / 2);
+    const [, beside] = await items();
+    const gap = Math.max(
+      beside.x - 280,
+      220 - (beside.x + beside.width),
+      beside.y - 230,
+      170 - (beside.y + beside.length),
+    );
+    assert.ok(gap >= -0.1 && gap < 1.5, `beside the crate, ${gap} cm off`);
+
+    // Escape, and letting go outside the plan, add nothing; nor does letting go on the tile.
+    await pull(to.x, to.y, { drop: false });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await pull(from.x + 40, from.y + 20);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    assert.equal((await items()).length, 2);
+  },
+
+  async "the header says where you are, and names are changed there"(t) {
+    const page = await t.page({ storage: fixture.storage });
+    await page.goto(`${t.base}/dashboard`);
+    await page
+      .getByRole("link", { name: /My Home/ })
+      .first()
+      .click();
+    const heading = page.getByRole("heading", { level: 1 });
+    const rename = async (name) => {
+      await heading.getByRole("button").click();
+      await page.getByRole("textbox", { name: "New name" }).fill(name);
+      await page.keyboard.press("Enter");
+      await until(async () => (await heading.textContent()) === name, `the name ${name}`);
+    };
+    await rename("Beach house");
+    const home = (await stored(page, HOMES)).find((h) => h.name === "Beach house");
+    const kitchen = home.floors[0].rooms.find((r) => r.name === "Kitchen");
+    await page.goto(`${t.base}/home/${home.id}/room/${kitchen.id}`);
+    await page.getByRole("link", { name: "Beach house" }).waitFor();
+    await rename("Galley");
+    await page.getByRole("link", { name: "Beach house" }).click();
+    await page.locator("svg text", { hasText: "Galley" }).waitFor();
+    await page.getByRole("link", { name: "Your plans" }).click();
+    await page.getByRole("link", { name: /Beach house/ }).waitFor();
+  },
+
+  async "the dashboard shows your plans, and renames and deletes them"(t) {
+    const page = await t.page({ storage: fixture.storage });
+    await page.goto(`${t.base}/dashboard`);
+    const cards = page.getByRole("main").getByRole("listitem");
+    await cards.first().locator("svg svg").first().waitFor();
+    const before = await cards.count();
+    await page.getByRole("button", { name: /More for My Home/ }).click();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await page.getByRole("textbox", { name: "New name" }).fill("Attic flat");
+    await page.keyboard.press("Enter");
+    await until(async () => (await stored(page, HOMES))[0].name === "Attic flat", "the new name");
+    await page.getByRole("button", { name: "More for Attic flat" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await button(page, "Delete").click();
+    await until(async () => (await stored(page, HOMES)).length === 0, "the delete");
+    // The closing dialog hides the page from assistive tech for a moment, and from this too.
+    await until(async () => (await cards.count()) === before - 1, "the other plan to stay");
+  },
+
   async "the inspector floats and can be dragged anywhere, and its fields apply"(t) {
     const page = await t.page(withRoom({ items: [box("i1", "Crate", 300, 200)] }));
     await openRoom(t, page);
@@ -269,7 +414,7 @@ export const tests = {
     const stage = await page.locator("#tour-canvas").boundingBox();
     await until(async () => (await panel.boundingBox()).x - stage.x > 16, "the panel in place");
     const before = await panel.boundingBox();
-    await drag(page, page.getByText("Room Inspector"), 400, 60);
+    await drag(page, page.getByText("Room Details"), 400, 60);
     const after = await panel.boundingBox();
     near(after.x - before.x, 400, 2, "the panel's x");
     near(after.y - before.y, 60, 2, "the panel's y");
@@ -338,7 +483,7 @@ export const tests = {
     assert.ok(y > 220, `moved down, ${y}`);
     await button(page, "Sofa").click();
     await until(async () => (await rooms()).find((r) => r.id === "b").items.length, "the sofa");
-    await page.getByRole("link", { name: "Back to Overview" }).click();
+    await page.getByRole("link", { name: "Back to the home" }).click();
     await page.waitForURL(/\/home\/h1$/);
     await label.waitFor();
     assert.equal((await rooms()).find((r) => r.id === "b").y, y);
@@ -365,17 +510,93 @@ export const tests = {
     await page.goto(`${t.base}/dashboard`);
     await page.getByRole("button", { name: /fully furnished home office/ }).click();
     await page.waitForURL(/\/room\//);
-    await button(page, "3D Mode").click();
+    await button(page, "3D").click();
     await drawn(page);
     await page.getByLabel("Show Item Labels").check();
     await page.waitForTimeout(300);
-    await button(page, "2D Mode").click();
+    await button(page, "2D").click();
     await item(page, "Desk").waitFor();
     await page.goto(`${t.base}/dashboard`);
-    await page.getByRole("button", { name: /example ground floor/ }).click();
+    await button(page, "New").click();
+    await page.getByRole("menuitem", { name: /example ground floor/ }).click();
     await page.waitForURL(/\/home\//);
-    await button(page, "3D View").click();
+    await button(page, "3D").click();
     await drawn(page);
+  },
+
+  async "3D rests while nothing moves, and draws again when something does"(t) {
+    const page = await t.page({
+      viewport: { width: 1000, height: 640 },
+      ...withRoom({ width: 300, length: 300, items: [box("i1", "Crate", 100, 100)] }),
+    });
+    await page.addInitScript(() => {
+      window.draws = 0;
+      const { drawElements } = WebGL2RenderingContext.prototype;
+      WebGL2RenderingContext.prototype.drawElements = function (...args) {
+        window.draws++;
+        return drawElements.apply(this, args);
+      };
+    });
+    await openRoom(t, page);
+    await button(page, "3D").click();
+    await drawn(page);
+    const draws = () => page.evaluate(() => window.draws);
+    const rests = (what) =>
+      until(
+        async () => {
+          const before = await draws();
+          await page.waitForTimeout(700);
+          return (await draws()) === before;
+        },
+        what,
+        30000,
+      );
+    const wakes = async (what, act) => {
+      await rests(`rest before ${what}`);
+      const before = await draws();
+      await act();
+      await until(async () => (await draws()) > before, `a new picture for ${what}`);
+    };
+    const canvas = page.locator("#tour-canvas canvas");
+    await rests("rest after opening");
+    const first = await canvas.screenshot();
+    await wakes("the sun", () => page.locator('input[type="range"][max="360"]').fill("200"));
+    // The slider would keep the arrows for itself.
+    await page.evaluate(() => document.activeElement?.blur());
+    await wakes("the keys", () => page.keyboard.press("ArrowUp"));
+    await wakes("an option", () => page.getByLabel("Show Ceiling").check());
+    await rests("rest at the end");
+    assert.ok(!first.equals(await canvas.screenshot()), "and it looks different");
+  },
+
+  async "a box selects furniture and rooms, and the wheel is the panel's over the panel"(t) {
+    const items = [box("i1", "Crate", 220, 100), box("i2", "Trunk", 220, 240)];
+    const page = await t.page(withRoom({ items }));
+    const px = await openRoom(t, page);
+    const a = await item(page, "Crate").boundingBox();
+    const at = { x: a.x - 20 * px, y: a.y - 20 * px };
+    await drag(page, null, 110 * px, 230 * px, { keys: ["Control"], at });
+    // Ctrl went down after the press, so that only moved the view.
+    const b = await item(page, "Crate").boundingBox();
+    near(b.x - a.x, 110 * px, 2, "the view moved");
+    await page.keyboard.down("Control");
+    await drag(page, null, 110 * px, 230 * px, { at: { x: b.x - 20 * px, y: b.y - 20 * px } });
+    await page.keyboard.up("Control");
+    await page.getByText("Multiple Selection").waitFor();
+
+    const home = await t.page({ storage: { [HOMES]: JSON.stringify(EMPTY_HOME) } });
+    await home.goto(`${t.base}/home/h1`);
+    const card = home.locator("#home-stage .cursor-all-scroll").first();
+    await card.click();
+    const zoom = home.getByRole("button", { name: "View Options" });
+    const before = await zoom.textContent();
+    await home.locator("#home-stage .w-72").hover();
+    await home.mouse.wheel(0, 100);
+    await home.waitForTimeout(200);
+    assert.equal(await zoom.textContent(), before);
+    await card.hover();
+    await home.mouse.wheel(0, 100);
+    await until(async () => (await zoom.textContent()) !== before, "the plan zoomed");
   },
 
   async "a share link opens a copy on another device"(t) {
@@ -390,6 +611,146 @@ export const tests = {
     await button(other, "Open as a new room").click();
     await other.waitForURL(/\/room\//);
     assert.equal((await stored(other, ROOMS))[0].items[0].name, "Crate");
+  },
+
+  async "a whole home goes by link, to look at and to keep"(t) {
+    const page = await t.page({ storage: { [HOMES]: JSON.stringify(TWO_FLOORS) } });
+    await page.goto(`${t.base}/home/h1`);
+    await menu(page, "File", /Share link/);
+    const link = await until(() => page.getByRole("dialog").getByRole("textbox").inputValue());
+    // On a phone, which only looks.
+    const phone = await t.page(PHONE);
+    await phone.goto(link);
+    await phone.getByRole("heading", { name: "Flat" }).waitFor();
+    await phone.getByText("2 floors · 3 rooms").waitFor();
+    const viewer = phone.locator("[data-viewer]");
+    await viewer.getByText("Studio").first().tap();
+    await button(phone, "Open").tap();
+    await phone.getByRole("heading", { name: "Flat › Studio" }).waitFor();
+    await viewer.getByText("Crate").first().waitFor();
+    await button(phone, "All rooms").tap();
+    await phone.getByLabel("Floor").selectOption({ index: 1 });
+    await viewer.getByText("Attic").first().waitFor();
+    assert.equal(await stored(phone, HOMES), null, "nothing saved by looking");
+    await button(phone, "Open as a new home").tap();
+    await phone.waitForURL(/\/home\//);
+    const [kept] = await stored(phone, HOMES);
+    assert.deepEqual(
+      [kept.name, kept.floors.map((f) => f.rooms.map((r) => r.name))],
+      ["Flat", [["Studio", "Bath"], ["Attic"]]],
+    );
+    assert.notEqual(kept.id, "h1");
+  },
+
+  async "everything goes into one backup and comes back, and nothing is overwritten"(t) {
+    const page = await t.page({
+      storage: {
+        [HOMES]: JSON.stringify(TWO_FLOORS),
+        [ROOMS]: JSON.stringify([room({ items: [box("i1", "Crate", 100, 100)] })]),
+      },
+    });
+    await page.goto(`${t.base}/dashboard`);
+    await button(page, "Settings").click();
+    await page.getByRole("tab", { name: "Your data" }).click();
+    await page.getByText("No backup yet").waitFor();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      button(page, "Download").click(),
+    ]);
+    const file = await download.path();
+    assert.match(download.suggestedFilename(), /^planum-backup-.*\.json$/);
+    await page.getByText(/Last backup/).waitFor();
+
+    const restore = async (p) => {
+      const dialog = p.getByRole("dialog");
+      await dialog.locator('input[type="file"]').setInputFiles(file);
+      await dialog.getByText("1 home · 1 single room").waitFor();
+      return dialog;
+    };
+    // A new browser: from the empty dashboard.
+    const other = await t.page();
+    await other.goto(`${t.base}/dashboard`);
+    await button(other, "Restore a backup").click();
+    await (await restore(other)).getByRole("button", { name: "Restore", exact: true }).click();
+    await other.getByRole("link", { name: /Flat/ }).first().waitFor();
+    assert.deepEqual(await stored(other, HOMES), await stored(page, HOMES));
+
+    // Here nothing has changed, so there's nothing to add; then a room does.
+    await button(page, "Choose file…").click();
+    const dialog = await restore(page);
+    await dialog.getByText("Everything in it is here already.").waitFor();
+    assert.equal(
+      await dialog.getByRole("button", { name: "Restore", exact: true }).isDisabled(),
+      true,
+    );
+    await page.evaluate((key) => {
+      const rooms = JSON.parse(localStorage.getItem(key));
+      rooms[0].items = [];
+      localStorage.setItem(key, JSON.stringify(rooms));
+    }, ROOMS);
+    await dialog.locator('input[type="file"]').setInputFiles(file);
+    await dialog.getByText(/1 plan has changed here since/).waitFor();
+    await dialog.getByRole("button", { name: "Restore", exact: true }).click();
+    await page.getByText("Test room (Copy)").waitFor();
+    assert.deepEqual(
+      (await stored(page, ROOMS)).map((r) => [r.name, r.items.length]),
+      [
+        ["Test room", 0],
+        ["Test room (Copy)", 1],
+      ],
+    );
+  },
+
+  async "a plan is copied on the dashboard, and the copy is its own"(t) {
+    const page = await t.page({ storage: { [HOMES]: JSON.stringify(TWO_FLOORS) } });
+    await page.goto(`${t.base}/dashboard`);
+    await button(page, "More for Flat").click();
+    await page.getByRole("menuitem", { name: "Duplicate" }).click();
+    await page.getByRole("link", { name: /Flat \(Copy\)/ }).click();
+    await page.waitForURL(/\/home\//);
+    await page.locator("#home-stage .cursor-all-scroll").first().click();
+    await page.keyboard.press("Shift+ArrowLeft");
+    const [first, copy] = await until(async () => {
+      const homes = await stored(page, HOMES);
+      return homes[1].floors[0].rooms[0].x === 190 && homes;
+    });
+    assert.equal(first.floors[0].rooms[0].x, 200);
+    assert.notEqual(copy.floors[0].rooms[0].id, first.floors[0].rooms[0].id);
+  },
+
+  async "the bar at the bottom centre: ruler, 2D or 3D, and the keys"(t) {
+    const page = await t.page({
+      viewport: { width: 1000, height: 640 },
+      ...withRoom({ items: [box("i1", "Crate", 100, 100)] }),
+    });
+    await openRoom(t, page);
+    await page.getByPlaceholder("Search items…").fill("sofa");
+    const offCentre = async () => {
+      const stage = await page.locator("#tour-canvas").boundingBox();
+      const [first, last] = await Promise.all(
+        ["Ruler", "Keyboard and mouse"].map((name) => button(page, name).boundingBox()),
+      );
+      return (first.x + last.x + last.width) / 2 - (stage.x + stage.width / 2);
+    };
+    near(await offCentre(), 0, 2, "centred in 2D");
+    // Turning the ruler on doesn't push the switch around.
+    const spot = await button(page, "3D").boundingBox();
+    await button(page, "Ruler").click();
+    await page.getByText("Click two points to measure").waitFor();
+    assert.deepEqual(await button(page, "3D").boundingBox(), spot);
+    await button(page, "Ruler").click();
+    await button(page, "3D").click();
+    await drawn(page);
+    near(await offCentre(), 0, 2, "centred in 3D");
+    assert.equal(await button(page, "Ruler").isDisabled(), true);
+    assert.equal(await page.locator("#tour-sidebar").isVisible(), false);
+    await page.keyboard.press("?");
+    await page.getByRole("dialog").getByText("Look around").waitFor();
+    await page.keyboard.press("Escape");
+    await button(page, "2D").click();
+    assert.equal(await page.getByPlaceholder("Search items…").inputValue(), "sofa");
+    await button(page, "Keyboard and mouse").click();
+    await page.getByRole("dialog").getByText("Turn by 15°").waitFor();
   },
 
   async "a room's file goes out and comes back in"(t) {
@@ -481,10 +842,10 @@ export const tests = {
     await openRoom(t, page);
     await page.goto(`${t.base}/dashboard`);
     await button(page, "Settings").click();
-    await button(page, "DE").click();
-    await page.getByRole("switch").last().click();
+    await page.getByRole("radio", { name: "Dark", exact: true }).click();
+    await page.locator("ewo-switch", { hasText: "Quick entry" }).click();
+    await page.getByRole("radio", { name: "Deutsch", exact: true }).click();
     await page.keyboard.press("Escape");
-    await button(page, "Dunkelmodus aktivieren").click();
     await page.goto(`${t.base}/`, { waitUntil: "commit" });
     await page.waitForFunction(() => document.body);
     assert.equal(
@@ -493,6 +854,101 @@ export const tests = {
     );
     await page.waitForURL(/\/room\/r1$/);
     await button(page, "Datei").waitFor();
+  },
+
+  async "a colour theme: picked in the settings, there before the first paint, in 3D too"(t) {
+    // Small: without a GPU every pixel of the 3D view costs.
+    const page = await t.page({
+      viewport: { width: 1000, height: 640 },
+      ...withRoom({ items: [box("i1", "Crate", 100, 100)] }),
+    });
+    await openRoom(t, page);
+    const colour = (name) =>
+      page.evaluate(
+        (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+        name,
+      );
+    const look = () =>
+      page.evaluate(() => [
+        document.documentElement.dataset.palette,
+        document.querySelector("meta[name=theme-color]").content,
+      ]);
+    assert.deepEqual(await look(), ["teal", "#ffffff"]);
+    await button(page, "Settings").click();
+    // The second pick comes before the page has followed the first: both count.
+    await page.getByRole("radio", { name: "Blueprint", exact: true }).click();
+    await page.getByRole("radio", { name: "Dark", exact: true }).click();
+    await until(async () => (await look())[1] === "#0e2248", "the dark blueprint");
+    assert.equal(await colour("--ewo-bg"), "#0e2248");
+    await page.keyboard.press("Escape");
+
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(() => document.body);
+    assert.deepEqual(await look(), ["blueprint", "#0e2248"]);
+    await item(page, "Crate").waitFor();
+
+    // A corner of the 3D view, away from the room: the theme's own background.
+    await page.getByRole("button", { name: "3D", exact: true }).click();
+    const canvas = await drawn(page);
+    const corner = async () => {
+      const png = (await canvas.screenshot()).toString("base64");
+      return page.evaluate(async (png) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+        const ctx = c.getContext("2d");
+        // Averaged over a patch at the left edge: grid lines cross it.
+        ctx.drawImage(image, 4, image.height / 3, 60, 60, 0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      }, png);
+    };
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 12);
+    await until(async () => near(await corner(), [0x12, 0x29, 0x55]), "a blue background in 3D");
+
+    // While 3D is open it follows a change.
+    await button(page, "Settings").click();
+    await page.getByRole("radio", { name: "Clay", exact: true }).click();
+    await until(async () => (await look())[0] === "clay", "clay");
+    await page.keyboard.press("Escape");
+    await until(async () => near(await corner(), [0x23, 0x16, 0x0e]), "a brown background in 3D");
+  },
+
+  async "keys pressed in the settings stay there"(t) {
+    const page = await t.page(withRoom({ items: [box("i1", "Crate", 100, 100)] }));
+    await openRoom(t, page);
+    await item(page, "Crate").click();
+    const spot = await item(page, "Crate").boundingBox();
+    await button(page, "Settings").click();
+    await page.getByRole("radio", { name: "Clay", exact: true }).click();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("radio", { name: "Forest", exact: true, checked: true }).waitFor();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Escape");
+    // Closed once the focus is back on the button: until then the keys are still the sheet's.
+    await until(
+      () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Settings"),
+      "the settings to close",
+    );
+    assert.deepEqual(await item(page, "Crate").boundingBox(), spot);
+    // And the plan has them back.
+    await page.keyboard.press("Delete");
+    await until(async () => (await item(page, "Crate").count()) === 0, "the crate to go");
+  },
+
+  async "view options are remembered, and the settings show the same ones"(t) {
+    const page = await t.page(withRoom({ items: [box("i1", "Crate", 100, 100)] }));
+    await openRoom(t, page);
+    const flooring = page.getByRole("checkbox", { name: "Show Flooring" });
+    await flooring.uncheck();
+    await page.reload();
+    await flooring.waitFor();
+    assert.equal(await flooring.isChecked(), false);
+    await button(page, "Settings").click();
+    await page.getByRole("tab", { name: "Plan" }).click();
+    await page.locator("[data-section=plan] ewo-switch", { hasText: "Flooring" }).click();
+    await page.keyboard.press("Escape");
+    await until(() => flooring.isChecked(), "the canvas to follow the settings");
   },
 
   async "a damaged room and a full storage cost nothing else"(t) {
@@ -535,22 +991,146 @@ export const tests = {
     assert.equal(await button(page, "Undo").isVisible(), false);
   },
 
+  async "the tour is offered, walks through the editor and gives the view back"(t) {
+    // Small: the tour ends in 3D, and without a GPU every pixel costs.
+    const viewport = { width: 1100, height: 680 };
+    const page = await t.page({
+      viewport,
+      ...withRoom({ items: [box("i1", "Crate", 100, 100)] }),
+    });
+    // The runner marks it as seen for every other test.
+    await page.addInitScript(() => localStorage.removeItem("planner-tour-v1-done"));
+    await openRoom(t, page);
+    await button(page, "Show me").click();
+    const ring = page.locator("ewo-tour .ring");
+    const lit = (selector) =>
+      until(
+        async () => {
+          const a = await ring.boundingBox();
+          const b = await page.locator(selector).boundingBox();
+          return a && b && Math.abs(a.x + 6 - b.x) < 2 && Math.abs(a.width - 12 - b.width) < 2;
+        },
+        `the light on ${selector}`,
+        25000,
+      );
+    await page.getByRole("heading", { name: "Welcome to PLANUM" }).waitFor();
+    await button(page, "Next").click();
+    await lit("#tour-catalog");
+    await page.keyboard.press("ArrowRight");
+    await lit("#tour-canvas");
+    assert.equal((await itemOf(page, "i1")).x, 100, "the arrows walk the tour, not the furniture");
+    for (const stop of ["#tour-inspector", "#tour-ruler", "#tour-3d-toggle", "#tour-3d-controls"]) {
+      await button(page, "Next").click();
+      await lit(stop);
+    }
+    await button(page, "Done").click();
+    await item(page, "Crate").waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("planner-tour-v1-done")), "1");
+  },
+
+  async "printing leaves the dark screen dark, and a tooltip comes with its arrow"(t) {
+    const page = await t.page({
+      ...withRoom({ items: [box("i1", "Crate", 100, 100)] }),
+      colorScheme: "dark",
+    });
+    await openRoom(t, page);
+    const dark = () => page.evaluate(() => document.documentElement.classList.contains("dark"));
+    assert.equal(await dark(), true);
+    // What a browser does around its print dialog.
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(100);
+    assert.equal(await dark(), true, "while the dialog is open");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await page.waitForTimeout(600);
+    assert.equal(await dark(), true, "after it");
+    await page.emulateMedia({ colorScheme: "light" });
+    await until(async () => !(await dark()), "the system's real change");
+
+    await button(page, "Settings").hover();
+    const tip = page.locator("[data-radix-popper-content-wrapper] > div").first();
+    await tip.waitFor();
+    assert.equal(await tip.evaluate((el) => getComputedStyle(el).overflow), "visible");
+  },
+
   async "a phone looks but doesn't edit, and 3D follows a turn"(t) {
-    const page = await t.page({ ...PHONE, ...withRoom({ items: [box("i1", "Crate", 100, 100)] }) });
+    const page = await t.page({
+      ...PHONE,
+      ...withRoom({ items: [box("i1", "Crate", 100, 100, { width: 80 })] }),
+    });
     await page.goto(`${t.base}/dashboard`);
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
     assert.equal(await wide(), 390);
-    await page.getByRole("button", { name: /Guided/ }).tap();
+    await button(page, "New").tap();
+    await page.getByRole("menuitem", { name: /Guided/ }).tap();
     await page.getByText("Not available on mobile").waitFor();
     await page.goto(`${t.base}/room/r1`);
-    await item(page, "Crate").waitFor();
+    // The viewer: a tap says what it is, the list picks too, nothing moves.
+    const viewer = page.locator("[data-viewer]");
+    await viewer.getByText("Crate").first().waitFor();
+    await page.waitForTimeout(300);
     assert.equal(await wide(), 390);
-    assert.equal(await page.locator('[data-covers-plan="inspector"]').count(), 0);
-    await page.setViewportSize({ width: 844, height: 390 });
-    await button(page, "3D Mode").tap();
+    const crate = async () => await viewer.locator("svg rect").first().boundingBox();
+    const b = await crate();
+    const middle = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    await page.touchscreen.tap(middle.x, middle.y);
+    await page.getByRole("status").getByText("80 × 60 × 80 cm").waitFor();
+    await button(page, "Close").tap();
+    await button(page, "1 item").tap();
+    await page.getByRole("dialog").getByRole("button", { name: /Crate/ }).tap();
+    await page.getByRole("status").getByText("Crate").waitFor();
+    await button(page, "Close").tap();
+    // Pinched out around the crate, twice in a row: it grows and stays under the fingers.
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, ...points) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      });
+    const { x, y } = middle;
+    for (let again = 0; again < 2; again++) {
+      const before = await crate();
+      await touch("touchStart", [x - 30, y]);
+      await touch("touchStart", [x - 30, y], [x + 30, y]);
+      for (let i = 1; i <= 6; i++)
+        await touch("touchMove", [x - 30 - i * 4, y], [x + 30 + i * 4, y]);
+      await touch("touchEnd", [x - 54, y]);
+      await touch("touchMove", [x - 30, y + 60]);
+      await touch("touchEnd");
+      await page.waitForTimeout(150);
+      const after = await crate();
+      near(after.width / before.width, 1.8, 0.15, "zoom");
+      near(after.x + after.width / 2, x, 6, "under the fingers");
+    }
+    assert.equal((await itemOf(page, "i1")).x, 100);
+
+    // 3D upright, and after a turn.
+    await button(page, "3D").tap();
     const canvas = await drawn(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await until(async () => (await canvas.boundingBox()).height > 600, "3D filling the phone");
+    assert.ok((await canvas.boundingBox()).height > 600, "3D filling the phone");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await until(async () => (await canvas.boundingBox()).height < 390, "3D following the turn");
+  },
+
+  async "a phone goes through a home, room by room"(t) {
+    const page = await t.page({ ...PHONE, storage: fixture.storage });
+    await page.goto(`${t.base}/dashboard`);
+    await page
+      .getByRole("link", { name: /My Home/ })
+      .first()
+      .tap();
+    const label = page.locator("[data-viewer] svg text", { hasText: "Living Room" });
+    await label.waitFor();
+    await page.waitForTimeout(300);
+    const b = await label.boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await button(page, "Open").tap();
+    await page.waitForURL(/\/room\//);
+    await page
+      .locator("[data-viewer]")
+      .getByText(/items$/)
+      .waitFor();
   },
 
   async "an address that doesn't exist says so"(t) {
@@ -580,7 +1160,7 @@ export const tests = {
     await page.context().setOffline(true);
     await page.goto(`${t.base}/room/r1`);
     await item(page, "Crate").waitFor();
-    await button(page, "3D Mode").click();
+    await button(page, "3D").click();
     await drawn(page);
     await page.goto(`${t.base}/`);
     await page.waitForURL(/\/dashboard$/);
@@ -601,7 +1181,8 @@ export async function record(t) {
   await page.waitForURL(/\/home\//);
   await page.waitForTimeout(800);
   await page.goto(`${t.base}/dashboard`);
-  await page.getByRole("button", { name: /fully furnished home office/ }).click();
+  await button(page, "New").click();
+  await page.getByRole("menuitem", { name: /fully furnished home office/ }).click();
   await page.waitForURL(/\/room\//);
   await page.waitForTimeout(800);
   await menu(page, "File", /Share link/);

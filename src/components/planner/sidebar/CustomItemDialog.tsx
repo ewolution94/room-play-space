@@ -20,7 +20,6 @@ import { HoverTooltip } from "@/components/ui/hover-tooltip";
 interface CustomItemDialogProps {
   t: TranslationStrings;
   lang: string;
-  threeDActive: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   nName: string;
@@ -49,7 +48,6 @@ const LAYER_OPTIONS: { value: ItemLayer; labelEn: string; labelDe: string }[] = 
 export function CustomItemDialog({
   t,
   lang,
-  threeDActive,
   open,
   onOpenChange,
   nName,
@@ -74,11 +72,10 @@ export function CustomItemDialog({
           variant="outline"
           size="sm"
           type="button"
-          disabled={threeDActive}
           className="h-9 text-xs font-semibold w-full hover:bg-primary/5 active:scale-95 transition-all flex items-center justify-center gap-1.5 border-dashed"
         >
           <Plus className="h-3.5 w-3.5 text-primary" />
-          {lang === "de" ? "Möbel-Ersteller" : "Custom Item"}
+          {lang === "de" ? "Eigenes Objekt" : "Custom item"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-md border shadow-2xl">
@@ -89,18 +86,16 @@ export function CustomItemDialog({
           </DialogTitle>
           <DialogDescription>
             {lang === "de"
-              ? "Erstellen Sie ein maßgeschneidertes Möbelstück für Ihre Raumplanung."
-              : "Create a customized furniture item for your room layout."}
+              ? "Für alles, was der Katalog nicht hat: Name, Maße und Farbe."
+              : "For anything the catalog doesn't have: its name, size and color."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-1">
-            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-              {t.name}
-            </Label>
+            <Label className="text-xs font-semibold text-muted-foreground">{t.name}</Label>
             <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-              <span className="pl-2.5 text-muted-foreground/75">
+              <span className="pl-2.5 text-muted-foreground">
                 <Sliders className="h-3.5 w-3.5" />
               </span>
               <Input
@@ -114,11 +109,9 @@ export function CustomItemDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.width}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.width}</Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -127,17 +120,15 @@ export function CustomItemDialog({
                   onCommit={setNW}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.length}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.length}</Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -146,7 +137,7 @@ export function CustomItemDialog({
                   onCommit={setNL}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
@@ -155,7 +146,7 @@ export function CustomItemDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {lang === "de" ? "Ebene" : "Layer"}
               </Label>
               <div className="grid grid-cols-4 gap-1">
@@ -189,7 +180,7 @@ export function CustomItemDialog({
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {lang === "de" ? "Form" : "Shape"}
               </Label>
               <div className="grid grid-cols-2 gap-1">
@@ -224,9 +215,7 @@ export function CustomItemDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-              {t.color}
-            </Label>
+            <Label className="text-xs font-semibold text-muted-foreground">{t.color}</Label>
             <div className="flex flex-wrap items-center gap-1.5">
               {swatches.map((sw) => {
                 const isSelected = nColor.toLowerCase() === sw.value.toLowerCase();

@@ -45,7 +45,7 @@ export function wallSegments(corners: Point[]): WallSegment[] {
  * and only ever produced -- for a plain 4-corner rectangular room) and the
  * numeric wall-index convention used by polygon (hallway) rooms. Centralizes
  * what used to be several separately hand-copied 4-branch if/else chains
- * across CanvasArea.tsx, CanvasOpenings.tsx and MultiRoomCanvas.tsx.
+ * across RoomFloor.tsx, CanvasOpenings.tsx and RoomThumbnail.tsx.
  */
 export function resolveWallSegment(
   corners: Point[],

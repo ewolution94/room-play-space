@@ -104,21 +104,21 @@ export function SaveToCatalogDialog({
           <DialogDescription>
             {isEditing
               ? lang === "de"
-                ? "Passe Name, Maße, Höhe, Bodenabstand oder Farbe dieses gespeicherten Elements an."
+                ? "Passe Name, Maße, Höhe, Bodenabstand oder Farbe dieses Objekts an."
                 : "Adjust this saved item's name, footprint, height, elevation, or color."
               : lang === "de"
-                ? "Speichert die aktuellen Maße dieses Objekts -- Breite, Länge, Höhe und Bodenabstand -- zur Wiederverwendung."
-                : "Saves this item's current measurements -- width, length, height and elevation -- for reuse."}
+                ? "Speichert die aktuellen Maße dieses Objekts (Breite, Länge, Höhe und Bodenabstand) zur Wiederverwendung."
+                : "Saves this item's current measurements (width, length, height and elevation) for reuse."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-1">
-            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <Label className="text-xs font-semibold text-muted-foreground">
               {lang === "de" ? "Name" : "Name"}
             </Label>
             <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-              <span className="pl-2.5 text-muted-foreground/75">
+              <span className="pl-2.5 text-muted-foreground">
                 <Sliders className="h-3.5 w-3.5" />
               </span>
               <Input
@@ -132,11 +132,11 @@ export function SaveToCatalogDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {lang === "de" ? "Breite" : "Width"}
               </Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -145,17 +145,17 @@ export function SaveToCatalogDialog({
                   onCommit={setW}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {lang === "de" ? "Länge" : "Length"}
               </Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -164,7 +164,7 @@ export function SaveToCatalogDialog({
                   onCommit={setL}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
@@ -173,11 +173,11 @@ export function SaveToCatalogDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {lang === "de" ? "Höhe" : "Height"}
               </Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <MoveVertical className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -186,17 +186,17 @@ export function SaveToCatalogDialog({
                   onCommit={setH}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {lang === "de" ? "Bodenabstand" : "Elevation"}
               </Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <ArrowUpFromLine className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -205,7 +205,7 @@ export function SaveToCatalogDialog({
                   onCommit={setElevation}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
@@ -213,7 +213,7 @@ export function SaveToCatalogDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <Label className="text-xs font-semibold text-muted-foreground">
               {lang === "de" ? "Farbe" : "Color"}
             </Label>
             <div className="flex flex-wrap items-center gap-1.5">

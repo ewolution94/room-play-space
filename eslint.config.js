@@ -6,7 +6,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "vendor", "src/routeTree.gen.ts"] },
+  // server/feedback.mjs is a copy every app has, kept as it is in Folio (packages/server).
+  { ignores: ["dist", "vendor", "src/routeTree.gen.ts", "server/feedback.mjs"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

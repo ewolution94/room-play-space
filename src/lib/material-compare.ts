@@ -4,6 +4,10 @@ import type { FloorMaterialOption } from "@/lib/floor-materials";
 /** What a wall shows when the room has no colour of its own for it (slate-100, as everywhere). */
 export const DEFAULT_WALL_COLOR = "#f1f5f9";
 
+/** A wall's colour on a plan: what was picked, or the theme's own for a wall that wasn't painted. */
+export const wallPaint = (color: string | undefined): string =>
+  !color || color.toLowerCase() === DEFAULT_WALL_COLOR ? "var(--wall-paint)" : color;
+
 /** The walls in `keys` all painted `color`; any other keys are kept as they were. */
 export function paintAllWalls(
   wallColors: Record<string, string>,

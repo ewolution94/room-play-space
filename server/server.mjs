@@ -1,10 +1,11 @@
-// Production server: the built page from ../dist for every address the app has, and the forwarder for
-// Census, the visit counter (census.mjs). Rooms never come here: they live in the visitor's browser, and
+// Production server: the built page from ../dist for every address the app has, and the forwarders for
+// Census, the visit counter (census.mjs), and for the feedback button (feedback.mjs). Rooms never come here: they live in the visitor's browser, and
 // a shared one travels in the link's fragment. No dependencies.
 //
 //   PORT=3000 HOST=0.0.0.0 node server/server.mjs
 //
 // PLANUM_CENSUS names Census's ingest (http://census:4901 on the NAS); without it nothing is counted.
+// DASHBOARD_URL names Dashboard's apps' port (http://dashboard:8081); without it there's no feedback button.
 
 import http from "node:http";
 import { createHash } from "node:crypto";
@@ -15,6 +16,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { createCensus } from "./census.mjs";
+import { createFeedback } from "./feedback.mjs";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "0.0.0.0";
@@ -82,6 +84,7 @@ function cacheControl(pathname) {
 }
 
 const census = createCensus({ target: process.env.PLANUM_CENSUS ?? "", site: "planum" });
+const feedback = createFeedback({ target: process.env.DASHBOARD_URL ?? "", site: "planum" });
 
 const compress = {
   // Quality 5: close to the best size at a fraction of the time, which the NAS's CPU notices.
@@ -153,6 +156,7 @@ const server = http.createServer(async (req, res) => {
     }
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     if (await census(req, res)) return;
+    if (await feedback(req, res)) return;
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.writeHead(405).end();
       return;

@@ -1,5 +1,5 @@
 /**
- * Material-state helpers for the 3D view, kept out of ThreeDView.tsx so the
+ * Material-state helpers for the 3D view, kept out of src/scene/fade.ts so the
  * rule they encode can be stated -- and tested -- on its own.
  *
  * Typed structurally rather than against THREE.Material: these only ever

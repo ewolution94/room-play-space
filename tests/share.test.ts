@@ -6,7 +6,7 @@ import {
   buildDefaultOfficeOpenings,
   DEFAULT_ROOM_W,
   DEFAULT_ROOM_L,
-} from "@/hooks/use-room-planner";
+} from "@/lib/default-office";
 import { importSchema } from "@/lib/planner-schema";
 
 // The shipped home-office example, as a share link carries it.
@@ -50,8 +50,8 @@ describe("share links", () => {
   });
 
   test("refuses what isn't one of ours, or is damaged", async () => {
-    await rejects("", /isn't a PLANUM room link/);
-    await rejects("x1.abc", /isn't a PLANUM room link/);
+    await rejects("", /isn't a PLANUM link/);
+    await rejects("x1.abc", /isn't a PLANUM link/);
     await rejects("r1.not*base64", /damaged/);
     await rejects("r1.AAAA", /damaged/); // valid base64, not deflate data
     // Valid deflate data that isn't JSON: "{oops", compressed by hand.
@@ -70,6 +70,6 @@ describe("share links", () => {
     // Zeros compress to almost nothing: a tiny link standing for a huge payload.
     const bomb = await encodeShare("0".repeat(MAX_SHARE_BYTES + 10));
     assert.ok(bomb.length < 20_000, `${bomb.length} chars`);
-    await rejects(bomb, /more than a room/);
+    await rejects(bomb, /more than a plan/);
   });
 });

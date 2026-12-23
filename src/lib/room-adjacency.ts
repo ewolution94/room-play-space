@@ -15,7 +15,7 @@ import { wallSegments, wallColorKey, type WallSegment } from "@/lib/hallway-shap
 // 0..wallLength coordinate space `Opening.position` already uses), not a
 // single boolean -- a short room touching one end of a much longer
 // neighbor's wall should only open the matching span, not the whole wall.
-// Rendering (CanvasArea.tsx, ThreeDView.tsx, MultiRoomCanvas.tsx) turns
+// Rendering (RoomFloor.tsx, RoomThumbnail.tsx, src/scene/walls.ts) turns
 // this into the complementary *closed* sub-segments via
 // closedSubIntervals() and draws/extrudes those instead of the full wall.
 
@@ -131,7 +131,7 @@ function mergeIntervals(intervals: WallOpenInterval[]): WallOpenInterval[] {
  * auto-open span down to its footprint the way a door does (see the
  * door-clipping block in computeAutoOpenIntervals below). Mirrors the
  * "bottom"/"left" reversed-measurement quirk already handled in
- * ThreeDView.tsx's buildWallSegments: those two named walls are measured in
+ * src/scene/walls.ts's buildWall: those two named walls are measured in
  * the *reverse* of forward-winding order (see resolveWallSegment in
  * hallway-shapes.ts), so a door's raw `position` needs flipping before it
  * lines up with `seg`'s own a-to-b direction.
@@ -175,7 +175,7 @@ function intersectInterval(a: WallOpenInterval, b: WallOpenInterval): WallOpenIn
  * against; re-projecting each interval boundary through this function onto
  * the inset wall keeps the drawn gap pinned to the correct physical point,
  * so two touching rooms' rendered door gaps land on the exact same spot
- * instead of drifting apart by the inset amount (see MultiRoomCanvas.tsx). */
+ * instead of drifting apart by the inset amount (see RoomThumbnail.tsx). */
 export function projectPointToFrame(p: Point, seg: WallSegment): number {
   const dir = unitDir(seg);
   return (p.x - seg.a.x) * dir.x + (p.y - seg.a.y) * dir.y;

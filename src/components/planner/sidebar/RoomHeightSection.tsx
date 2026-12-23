@@ -32,7 +32,7 @@ interface RoomHeightSectionProps {
   setCeilingHeight: (h: number) => void;
   wallSlopes: WallSlopeMap;
   setWallSlopes: React.Dispatch<React.SetStateAction<WallSlopeMap>>;
-  /** Adding or removing a slope and the dormers on it (use-room-planner.ts). */
+  /** Adding or removing a slope and the dormers on it (use-room-openings.ts). */
   roofActions: RoofActions;
   /** To ask before a slope change deletes the openings on its wall. */
   openings: Opening[];
@@ -79,7 +79,7 @@ export function RoomHeightSection({
 
   /** A knee wall only holds doors and windows inside a dormer, and a roof
    * window has nothing to sit in once its slope goes, so adding or removing a
-   * slope deletes the openings on that wall (use-room-planner.ts's
+   * slope deletes the openings on that wall (use-room-openings.ts's
    * setWallSlope). That's destructive, so it asks first. */
   const changeSlope = (key: string, slope: WallSlope | null) => {
     const losesSomething =
@@ -100,7 +100,7 @@ export function RoomHeightSection({
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+        <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
           <ArrowUpFromLine className="h-3 w-3 text-muted-foreground" />
           {t.roomHeight}
         </Label>
@@ -114,7 +114,7 @@ export function RoomHeightSection({
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+        <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
           <TriangleRight className="h-3 w-3 text-muted-foreground" />
           {lang === "de" ? "Dachschrägen" : "Sloped ceilings"}
         </Label>
@@ -165,7 +165,7 @@ export function RoomHeightSection({
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">
+                    <span className="block text-xs text-muted-foreground">
                       {lang === "de" ? "Kniestock" : "Knee wall"}
                     </span>
                     <NumberField
@@ -177,7 +177,7 @@ export function RoomHeightSection({
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">
+                    <span className="block text-xs text-muted-foreground">
                       {lang === "de" ? "Tiefe" : "Depth"}
                     </span>
                     <NumberField
@@ -189,7 +189,7 @@ export function RoomHeightSection({
                     />
                   </div>
                 </div>
-                <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+                <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
                   {slope.kneeHeight >= STANDING_HEIGHT
                     ? lang === "de"
                       ? `Überall aufrecht stehen · ${Math.round(pitch)}° Neigung`
@@ -206,7 +206,7 @@ export function RoomHeightSection({
                       className="rounded border border-border/50 bg-background/60 p-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-medium">
+                        <span className="text-xs font-medium">
                           {t.dormer} {di + 1}
                         </span>
                         <Button
@@ -223,7 +223,7 @@ export function RoomHeightSection({
                       </div>
                       <div className="mt-1 grid grid-cols-3 gap-1.5">
                         <div className="space-y-1">
-                          <span className="block text-[10px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {lang === "de" ? "Position" : "Position"}
                           </span>
                           <NumberField
@@ -238,7 +238,7 @@ export function RoomHeightSection({
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="block text-[10px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {lang === "de" ? "Breite" : "Width"}
                           </span>
                           <NumberField
@@ -251,7 +251,7 @@ export function RoomHeightSection({
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="block text-[10px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {t.dormerHeight}
                           </span>
                           {/* At or above the room's height means "full height",
@@ -274,9 +274,7 @@ export function RoomHeightSection({
                         </div>
                       </div>
                       {dormer.height === undefined && (
-                        <p className="mt-1 text-[10px] text-muted-foreground">
-                          {t.dormerFullHeight}
-                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t.dormerFullHeight}</p>
                       )}
                     </div>
                   ))}

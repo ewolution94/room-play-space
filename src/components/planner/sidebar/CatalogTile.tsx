@@ -7,12 +7,13 @@ interface CatalogTileProps {
   label: string;
   title: string;
   hasModel: boolean;
-  disabled: boolean;
   onAdd: () => void;
+  /** Starts pulling it out onto the plan. */
+  onDragStart: (e: React.PointerEvent) => void;
 }
 
 /**
- * One square grid tile for "click to add this catalog item to the room" --
+ * One grid tile: click to add this catalog item to the room, or drag it to its spot --
  * used by CatalogSection.tsx's main catalog grid, which renders both the
  * built-in presets AND the IKEA catalog (folded in as its own "IKEA"
  * section, see buildCatalogByLayer in lib/custom-catalog.ts) through this
@@ -29,23 +30,23 @@ export function CatalogTile({
   label,
   title,
   hasModel,
-  disabled,
   onAdd,
+  onDragStart,
 }: CatalogTileProps) {
   return (
     <HoverTooltip content={title}>
       <button
         type="button"
-        disabled={disabled}
         onClick={onAdd}
-        className="group relative flex aspect-square w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border border-border/40 bg-background/50 p-1 text-center transition-all duration-200 hover:border-primary hover:bg-accent/50 disabled:opacity-50 disabled:pointer-events-none"
+        onPointerDown={onDragStart}
+        className="group relative flex touch-pan-y select-none aspect-[1.15] w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border border-transparent bg-muted/70 p-1 text-center transition-all duration-200 hover:border-primary hover:bg-accent/50"
       >
         {hasModel && (
           // A small folded-corner "ribbon" flagging a real 3D model --
           // purely decorative (pointer-events-none), see CatalogSection.tsx's
           // original version of this tile for the same treatment.
           <span
-            className="pointer-events-none absolute -right-2.5 -top-2.5 h-5 w-5 rotate-45 bg-primary/70 shadow-sm"
+            className="pointer-events-none absolute -right-2.5 -top-2.5 h-5 w-5 rotate-45 bg-primary/40"
             aria-hidden="true"
           />
         )}
@@ -53,7 +54,7 @@ export function CatalogTile({
           className="h-4.5 w-4.5 text-foreground/85 transition group-hover:scale-105"
           strokeWidth={1.5}
         />
-        <span className="line-clamp-1 text-[8.5px] font-medium leading-tight text-muted-foreground/90">
+        <span className="line-clamp-2 text-[11px] font-medium leading-tight text-muted-foreground">
           {label}
         </span>
       </button>

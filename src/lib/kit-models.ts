@@ -16,7 +16,7 @@ import type { KitModel } from "@/types/planner";
  * feature (backrest, headboard) actually sits in the mesh's own vertex
  * data -- consistently at the minZ extreme.
  *
- * ThreeDView.tsx applies `outerGroup.rotation.y = -(it.rotation * Math.PI)
+ * The scene (src/scene) applies `outerGroup.rotation.y = -(it.rotation * Math.PI)
  * / 180` uniformly to every item (kit model, procedural, or plain box), so
  * this convention translates directly to `Item.rotation`: at
  * `rotation: 0`, a directional item's front faces toward larger world Z
@@ -30,7 +30,7 @@ import type { KitModel } from "@/types/planner";
  * This is why a chair placed at `rotation: 0` right in front of (i.e.
  * south of) a desk visually faces AWAY from it -- the chair needs
  * `rotation: 180` to face back north toward the desk. See
- * buildDefaultOfficeItems (use-room-planner.ts) and
+ * buildDefaultOfficeItems (default-office.ts) and
  * generateDefaultApartmentLayout (default-apartment.ts) for worked
  * examples of applying this per item based on which wall (if any) it's
  * backed up against, or what it's meant to face.
@@ -100,7 +100,7 @@ export function nativeSize(model: KitModel): Dimensions3D {
  * distorted at any size, so only disagreement between them can make it
  * look wrong. See KIT_MAX_DISPROPORTION for what that fixed.
  *
- * `defaultDims` is the size the item was placed at (ThreeDView passes
+ * `defaultDims` is the size the item was placed at (src/scene/items.ts passes
  * `Item.catalogDims`), not the kit model's native bounding box: the stretch
  * from native size to a catalog size is picked by hand per mapping (e.g.
  * "sofa" scales loungeDesignSofa.glb by roughly 2x on every axis to reach
@@ -123,7 +123,7 @@ export function resolveRenderMode(
  * item's actual current width/height/length, not necessarily the preset
  * default. Always positive; the model's own min/max corner (not
  * necessarily centered -- see KitModel's doc comment) is what
- * ThreeDView.tsx uses alongside this to compute the final position offset.
+ * src/scene/items.ts uses alongside this to compute the final position offset.
  */
 export function computeModelScale(
   target: Dimensions3D,

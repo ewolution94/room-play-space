@@ -22,7 +22,6 @@ import { wallForKey } from "@/lib/roof-windows";
 interface OpeningsDialogProps {
   t: TranslationStrings;
   lang: string;
-  threeDActive: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   oKind: OpeningKind;
@@ -60,7 +59,6 @@ interface OpeningsDialogProps {
 export function OpeningsDialog({
   t,
   lang,
-  threeDActive,
   open,
   onOpenChange,
   oKind,
@@ -133,7 +131,6 @@ export function OpeningsDialog({
           variant="default"
           size="sm"
           type="button"
-          disabled={threeDActive}
           className="h-10 text-sm font-semibold w-full active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-sm"
         >
           <DoorOpen className="h-4 w-4" />
@@ -148,7 +145,7 @@ export function OpeningsDialog({
           </DialogTitle>
           <DialogDescription>
             {lang === "de"
-              ? "Fügen Sie Türen oder Fenster in die Außenwände Ihres Raums ein."
+              ? "Setze Türen oder Fenster in die Wände deines Raums."
               : "Add doors or windows to the outer walls of your room."}
           </DialogDescription>
         </DialogHeader>
@@ -156,11 +153,9 @@ export function OpeningsDialog({
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.type}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.type}</Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Square className="h-3.5 w-3.5" />
                 </span>
                 <select
@@ -200,11 +195,9 @@ export function OpeningsDialog({
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.wall}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.wall}</Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Sliders className="h-3.5 w-3.5" />
                 </span>
                 <select
@@ -259,9 +252,7 @@ export function OpeningsDialog({
               pair. */}
           {oKind === "terrace-door" && (
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.leaves}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.leaves}</Label>
               <div className="grid grid-cols-2 gap-1.5">
                 {([1, 2] as const).map((n) => (
                   <button
@@ -287,11 +278,9 @@ export function OpeningsDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.position}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.position}</Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -300,17 +289,15 @@ export function OpeningsDialog({
                   onCommit={setOPos}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t.width}
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{t.width}</Label>
               <div className="relative flex items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
-                <span className="pl-2.5 text-muted-foreground/75">
+                <span className="pl-2.5 text-muted-foreground">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <NumberField
@@ -319,7 +306,7 @@ export function OpeningsDialog({
                   onCommit={setOWidth}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
                 />
-                <span className="absolute right-2 text-[10px] font-medium text-muted-foreground/60 select-none">
+                <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
                 </span>
               </div>
@@ -328,7 +315,7 @@ export function OpeningsDialog({
 
           {roofWindow && (
             <div className="space-y-1">
-              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 {t.roofWindowLength}
               </Label>
               <NumberField

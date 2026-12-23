@@ -1,3 +1,4 @@
+import type { StartCatalogDrag } from "@/hooks/use-catalog-drag";
 import React, { useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,8 +36,8 @@ function filterCategorized(
 interface CatalogSectionProps {
   t: TranslationStrings;
   lang: string;
-  threeDActive: boolean;
   addPreset: (preset: Preset) => void;
+  startCatalogDrag: StartCatalogDrag;
 }
 
 const LAYER_ORDER: CatalogLayer[] = ["main", "under", "on-top", "wall"];
@@ -44,16 +45,16 @@ const LAYER_ORDER: CatalogLayer[] = ["main", "under", "on-top", "wall"];
 function CatalogGrid({
   t,
   lang,
-  threeDActive,
   categorized,
   addPreset,
+  startCatalogDrag,
   isFiltering,
 }: {
   t: TranslationStrings;
   lang: string;
-  threeDActive: boolean;
   categorized: Record<string, Preset[]>;
   addPreset: (preset: Preset) => void;
+  startCatalogDrag: StartCatalogDrag;
   isFiltering?: boolean;
 }) {
   const entries = Object.entries(categorized);
@@ -63,7 +64,7 @@ function CatalogGrid({
         {isFiltering
           ? (t.catalogNoMatches ?? "No items match your search.")
           : lang === "de"
-            ? "Keine Elemente in dieser Kategorie."
+            ? "Keine Objekte in dieser Kategorie."
             : "No items in this category."}
       </p>
     );
@@ -72,10 +73,8 @@ function CatalogGrid({
     <div className="space-y-3">
       {entries.map(([cat, list]) => (
         <div key={cat}>
-          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
-            {t.categories[cat] ?? cat}
-          </div>
-          <div className="grid grid-cols-4 gap-1">
+          <div className="mb-1 text-[13px] font-semibold">{t.categories[cat] ?? cat}</div>
+          <div className="grid grid-cols-3 gap-1">
             {list.map((p, i) => {
               const Icon = PRESET_ICON[p.key] ?? Square;
               const has3dModel = Boolean(p.kitModel);
@@ -92,8 +91,8 @@ function CatalogGrid({
                   label={label}
                   title={`${label} (${p.w}×${p.l}cm)${has3dModel ? (lang === "de" ? " — echtes 3D-Modell" : " — real 3D model") : ""}`}
                   hasModel={has3dModel}
-                  disabled={threeDActive}
                   onAdd={() => addPreset(p)}
+                  onDragStart={(e) => startCatalogDrag(e, p)}
                 />
               );
             })}
@@ -104,7 +103,7 @@ function CatalogGrid({
   );
 }
 
-export function CatalogSection({ t, lang, threeDActive, addPreset }: CatalogSectionProps) {
+export function CatalogSection({ t, lang, addPreset, startCatalogDrag }: CatalogSectionProps) {
   const [activeLayer, setActiveLayer] = useState<CatalogLayer>("main");
   const [query, setQuery] = useState("");
 
@@ -121,26 +120,25 @@ export function CatalogSection({ t, lang, threeDActive, addPreset }: CatalogSect
   }, [categorizedByLayer, query, lang]);
 
   return (
-    <Card id="tour-catalog" className="border-border/40 shadow-sm bg-card/60 backdrop-blur-sm">
+    <Card id="tour-catalog" className="">
       <div className="px-4 py-3 font-semibold text-sm border-b border-border/20 flex items-center gap-1.5">
         <Package className="h-4 w-4 text-primary" />
         {t.catalog}
       </div>
       <CardContent className="p-3">
         <div className="relative mb-2">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/70" />
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.catalogSearchPlaceholder ?? "Search items…"}
-            disabled={threeDActive}
             className="h-8 pl-7 pr-7 text-xs"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground/70 hover:text-foreground"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
               aria-label={lang === "de" ? "Suche löschen" : "Clear search"}
             >
               <X className="h-3.5 w-3.5" />
@@ -160,9 +158,9 @@ export function CatalogSection({ t, lang, threeDActive, addPreset }: CatalogSect
               <CatalogGrid
                 t={t}
                 lang={lang}
-                threeDActive={threeDActive}
                 categorized={filteredByLayer[layer]}
                 addPreset={addPreset}
+                startCatalogDrag={startCatalogDrag}
                 isFiltering={query.trim().length > 0}
               />
             </TabsContent>

@@ -21,7 +21,7 @@ export type ItemKind = "furniture" | "chair";
 // non-"main" layer this way) and are excluded from findOnTopHost/
 // computeOnTopElevation's auto-settle-onto-furniture behavior (which only
 // ever looks at "on-top" items -- see the pointer-up handler in
-// use-room-planner.ts), so dragging a wall item never resets its elevation
+// lib/item-drag.ts), so dragging a wall item never resets its elevation
 // to the floor or to whatever furniture happens to be under it. Missing/
 // undefined always means "main", so rooms saved before this field existed
 // keep behaving exactly as before.
@@ -84,7 +84,7 @@ export interface Item {
   // export/import and undo/redo snapshots the same way every other
   // id-based relationship in this app already does. While set, the item's
   // OWN `elevation` above is ignored for rendering -- see
-  // resolveEffectiveElevation in ThreeDView.tsx, which derives the actual
+  // resolveEffectiveElevation in planner-presets.ts, which derives the actual
   // render height from the host's current height + elevation instead, so
   // moving/resizing the host keeps this item visually correct without
   // needing to eagerly rewrite every attached item's own elevation field.
@@ -111,7 +111,7 @@ export interface Item {
   catalogDims?: { w: number; h: number; l: number };
 }
 
-// Explicit surface-material hint for the 3D view (see ThreeDView.tsx's
+// Explicit surface-material hint for the 3D view (see src/scene/item-textures.ts's
 // materialForPreset), replacing an earlier version that *guessed* a
 // material from keywords in the item's icon key/name -- that heuristic had
 // real gaps (several wood/fabric/metal pieces fell through to a flat
@@ -176,11 +176,11 @@ export interface RoomFlooring {
 // one to this preset's shape would visibly distort it).
 //
 // `file` names a .glb copied into public/models/kenney/, loaded via
-// GLTFLoader at runtime (see ThreeDView.tsx). min/max are that model's OWN
+// GLTFLoader at runtime (src/scene/kit-cache.ts). min/max are that model's OWN
 // bounding box, in cm, read directly from its glTF accessor min/max --
 // Kenney authors each piece with its floor-contact corner at/near the local
 // origin rather than centered (confirmed by inspecting every mapped file),
-// so these are NOT symmetric around 0 in general. ThreeDView.tsx uses them
+// so these are NOT symmetric around 0 in general. src/scene/items.ts uses them
 // to position a scaled instance so its actual geometry -- not some assumed
 // centered box -- lines up exactly with the item's own x/y footprint and
 // floor elevation. See src/lib/kit-models.ts for the scale-envelope logic
@@ -225,7 +225,7 @@ export interface Preset {
   material?: PresetMaterial;
   // Default mount height (cm) for a "wall" layer preset (see ItemLayer) --
   // e.g. a sconce sits higher than a towel rack. Ignored for every other
-  // layer. Falls back to WALL_MOUNT_DEFAULT_ELEVATION (use-room-planner.ts)
+  // layer. Falls back to WALL_MOUNT_ELEVATION (lib/new-item.ts)
   // when a "wall" preset doesn't specify its own.
   elevation?: number;
   // Optional real 3D model to render instead of the box -- see KitModel above.
@@ -238,7 +238,7 @@ export interface Preset {
   proceduralModel?: ProceduralModel;
   // True for lamp/ceiling-light/sconce-style presets that can actually
   // emit light in the 3D view's toggleable lighting feature (see
-  // ThreeDView.tsx's "Enable Lighting" option and per-item light toggle).
+  // the 3D view's "Enable Lighting" option and per-item light toggle).
   // Purely a 3D-view-session concern -- whether a given placed instance's
   // light is currently on/off is local UI state there, not persisted room
   // data, so this flag only needs to say "this preset CAN light up", not
@@ -333,7 +333,7 @@ export interface CatalogSaveDraft {
 /** Return shape of useCustomCatalog() (hooks/use-custom-catalog.ts) -- kept
  * here rather than in the hook file so every route/component that receives
  * it as a prop (Sidebar, MyCatalogSection) doesn't need to import from the
- * hook module just for its type, mirroring UseRoomPlannerReturn below. */
+ * hook module just for its type. */
 export interface UseCustomCatalogReturn {
   items: CustomCatalogItem[];
   addItem: (draft: Omit<CustomCatalogItem, "id" | "createdAt">) => CustomCatalogItem;
@@ -371,29 +371,59 @@ export type LastActiveTarget =
   | { type: "single-room"; roomId: string }
   | { type: "home"; homeId: string };
 
+/** A language, or whichever the browser asks for. */
+export type LangChoice = Lang | "system";
+
+/** What the plan, the home overview and the 3D view show. Changed in the settings sheet and in the
+ * options on the canvas alike. */
+export interface ViewOptions {
+  // The room's plan.
+  grid: boolean;
+  wallNumbers: boolean;
+  flooring: boolean;
+  /** Each item's size under its name, where there's room for it. */
+  sizes: boolean;
+  snap: boolean;
+  // The home overview.
+  homeFurniture: boolean;
+  homeFlooring: boolean;
+  homeDimensions: boolean;
+  homeLabels: boolean;
+  // The 3D view.
+  /** The 2D options panel over a plan. */
+  optionsPanel: boolean;
+  /** The lines that show what a dragged item is snapped to. */
+  guides: boolean;
+  labels3d: boolean;
+  flooring3d: boolean;
+  ceiling3d: boolean;
+  sunlight: boolean;
+  /** Degrees, 0 to 360. */
+  sunAngle: number;
+  lighting: boolean;
+  /** How solid a wall in front of the camera stays, 0 to 1. */
+  wallFade: number;
+}
+
 export interface PlannerSettings {
+  /** The language in use. Stored as `langChoice`. */
   lang: Lang;
+  langChoice: LangChoice;
   /** When true, `/` skips the dashboard and jumps straight to lastActive. */
   quickEntry: boolean;
   defaultView: PlannerView;
+  /** 1 fits the room to the window. */
   defaultZoom: number;
   collisionDefault: boolean;
+  view: ViewOptions;
   lastActive: LastActiveTarget | null;
 }
 
-/** Return shape of useSettings() (hooks/use-settings.ts) -- kept here for
- * the same reason as UseCustomCatalogReturn above: components that only
- * need the type (Header, SettingsDialog, Dashboard) shouldn't have to
- * import the hook module itself. */
+/** Return shape of useSettings() (hooks/use-settings.ts). */
 export interface UseSettingsReturn {
   settings: PlannerSettings;
-  /** False until the real localStorage value has been read (see
-   * use-settings.ts's doc comment) -- `settings` is DEFAULT_SETTINGS until
-   * then. Callers that need to seed one-time state from `settings` (rather
-   * than just render it) should wait for this to flip true first, or they'll
-   * capture the SSR-safe placeholder instead of the user's real value. */
-  hydrated: boolean;
   update: (patch: Partial<PlannerSettings>) => void;
+  updateView: (patch: Partial<ViewOptions>) => void;
   recordLastActive: (target: LastActiveTarget) => void;
 }
 
@@ -443,7 +473,7 @@ export interface Opening {
 /**
  * Slope edits that change openings too, each one undo step and each refused
  * (with the reason) when it would leave something that can't be built --
- * see use-room-planner.ts and lib/roof-windows.ts.
+ * see use-room-openings.ts and lib/roof-windows.ts.
  */
 export interface RoofActions {
   /** Gives a wall a slope, or takes it away (null). Either way the openings
@@ -595,253 +625,6 @@ export interface SnapGuide {
   to: number;
 }
 
-export interface MarqueeState {
-  startCx: number;
-  startCy: number;
-  addToSelection: boolean;
-}
-
-export type DragState =
-  | {
-      mode: "move";
-      ids: string[];
-      /** The item under the pointer: snapping is worked out for it, and the rest of the
-       * selection moves by the same amount. */
-      anchorId: string;
-      startMouseX: number;
-      startMouseY: number;
-      startPos: Map<string, Point>;
-    }
-  | {
-      mode: "rotate";
-      id: string;
-      centerClientX: number;
-      centerClientY: number;
-      startAngle: number;
-      startRotation: number;
-    };
-
-export interface HeaderProps {
-  t: TranslationStrings;
-  lang: Lang;
-  setLang: (lang: Lang) => void;
-  canUndo: boolean;
-  canRedo: boolean;
-  undo: () => void;
-  redo: () => void;
-  items: Item[];
-  openings: Opening[];
-  // These three accept an extra `includeCatalog` argument (vs.
-  // UseRoomPlannerReturn's own same-named, catalog-agnostic versions below)
-  // because Header.tsx's ExportImportDialog instances now offer an "Include
-  // My Catalog items" checkbox -- routes/index.tsx (the one place that
-  // actually owns both `planner` and `customCatalog`) supplies wrapped
-  // versions of use-room-planner.ts's own functions that bundle/extract/
-  // merge the customCatalog array on top, so use-room-planner.ts itself
-  // stays entirely unaware custom catalogs exist. See lib/custom-catalog.ts's
-  // extractBundledCustomCatalog/mergeCustomCatalog.
-  buildRoomExportPreview: (includeCatalog: boolean) => ExportPreviewData;
-  /** The room as a share link carries it (lib/share.ts). */
-  buildSharePayload: () => unknown;
-  validateRoomImport: (raw: unknown, includeCatalog: boolean) => ImportValidationResult;
-  applyRoomImport: (raw: unknown, includeCatalog: boolean) => void;
-  /** Current My Catalog item count -- just for the export checkbox's hint
-   * text, so Header.tsx doesn't need the whole customCatalog object. */
-  customCatalogCount: number;
-  setResetMode: (mode: "items" | "all" | null) => void;
-  setTourOpen: (open: boolean) => void;
-  setTourStep: (step: React.SetStateAction<number>) => void;
-  theme: "light" | "dark";
-  toggleTheme: () => void;
-  /** Opens SettingsDialog -- owned by the route (rooms.$roomId.tsx), not by
-   * Header itself, same reasoning as every other dialog trigger here. */
-  onOpenSettings: () => void;
-  /** Mobile "view only" mode (see useMobileViewOnly) -- strips the header
-   * down to just identity + theme/language + navigation, since every
-   * editing action (undo/redo/import/export/reset/tour) is meaningless
-   * when there's no sidebar or tools to act on. */
-  viewOnly?: boolean;
-}
-
-export interface SidebarProps {
-  t: TranslationStrings;
-  lang: Lang;
-  items: Item[];
-  openings: Opening[];
-  selectedIds: Set<string>;
-  setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
-  nName: string;
-  setNName: (name: string) => void;
-  nW: number;
-  setNW: (width: number) => void;
-  nL: number;
-  setNL: (length: number) => void;
-  nColor: string;
-  setNColor: (color: string) => void;
-  nLayer: ItemLayer;
-  setNLayer: (layer: ItemLayer) => void;
-  nShape: ItemShape;
-  setNShape: (shape: ItemShape) => void;
-  oKind: OpeningKind;
-  setOKind: (kind: OpeningKind) => void;
-  /** Terrace doors only -- see Opening.leaves. */
-  oLeaves: 1 | 2;
-  setOLeaves: (leaves: 1 | 2) => void;
-  oWall: Opening["wall"];
-  setOWall: (wall: Opening["wall"]) => void;
-  oPos: number;
-  setOPos: (pos: number) => void;
-  oWidth: number;
-  setOWidth: (width: number) => void;
-  /** Roof windows only: a new one's length up the slope. */
-  oSlopeLength: number;
-  setOSlopeLength: (length: number) => void;
-  /** Wall keys (wallColorKey) carrying a slope a roof window can sit in. */
-  slopedWallKeys: string[];
-  roomW: number;
-  roomL: number;
-  addPreset: (preset: Preset) => void;
-  addCustomBox: () => void;
-  addOpening: () => void;
-  removeOpening: (id: string) => void;
-  removeItem: (id: string) => void;
-  threeDActive?: boolean;
-  corners: Point[];
-  selectedOpeningId: string | null;
-  setSelectedOpeningId: React.Dispatch<React.SetStateAction<string | null>>;
-  openWalls: Map<string, WallOpenInterval[]>;
-  /** Items too tall for the sloped ceiling where they sit -- computed once
-   * in useRoomPlanner and shared with the canvas, so the Elements list and
-   * the plan can never disagree about what's flagged. */
-  slopeIssues: Map<string, SlopeFitIssue>;
-  /** Overlaps and blocked doors/windows (lib/clearance.ts). */
-  placementIssues: PlacementIssues;
-  // "My Own Catalog" -- lifted to the route level (not owned by Sidebar
-  // itself) because the Inspector's own "Save to My Catalog" action
-  // (InspectorSection.tsx, rendered inside CanvasArea) needs to open the
-  // exact same dialog/list, and CanvasArea/Sidebar are siblings, not nested.
-  // See CanvasAreaProps.openSaveDialog below for the other half.
-  customCatalog: UseCustomCatalogReturn;
-  openSaveDialog: (draft: CatalogSaveDraft) => void;
-  // Manual collapse toggle (see useSidebarCollapsed) -- independent of the
-  // automatic useMobileViewOnly cutoff, this owns the grid template on the
-  // route itself, so it's threaded through as props rather than local state.
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
-}
-
-export interface CanvasAreaProps {
-  t: TranslationStrings;
-  lang: Lang;
-  stageRef: React.RefObject<HTMLDivElement | null>;
-  stageReady: boolean;
-  scale: number;
-  offsetX: number;
-  offsetY: number;
-  roomPxW: number;
-  roomPxL: number;
-  cm: (v: number) => number;
-  roomW: number;
-  roomL: number;
-  draftW: string;
-  setDraftW: (w: string) => void;
-  draftL: string;
-  setDraftL: (l: string) => void;
-  dirty: boolean;
-  applyRoom: (customW?: number, customL?: number) => void;
-  collisionEnabled: boolean;
-  setCollisionEnabled: React.Dispatch<React.SetStateAction<boolean>>;
-  snapEnabled: boolean;
-  setSnapEnabled: React.Dispatch<React.SetStateAction<boolean>>;
-  snapGuides: SnapGuide[];
-  rulerMode: boolean;
-  setRulerMode: React.Dispatch<React.SetStateAction<boolean>>;
-  openings: Opening[];
-  setOpenings: React.Dispatch<React.SetStateAction<Opening[]>>;
-  items: Item[];
-  selectedIds: Set<string>;
-  setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
-  rulerStart: Point | null;
-  rulerEnd: Point | null;
-  rulerHover: Point | null;
-  clearRuler: () => void;
-  marqueeRect: MarqueeRect | null;
-  multiSelectMode: boolean;
-  setMultiSelectMode: React.Dispatch<React.SetStateAction<boolean>>;
-  // True while Control is held down -- see use-ctrl-held.ts. Temporarily
-  // activates multi-select the same as multiSelectMode, without touching
-  // its persisted checkbox state.
-  ctrlHeld: boolean;
-  isPanning: boolean;
-  onStagePointerDown: (e: React.PointerEvent) => void;
-  onStagePointerMove: (e: React.PointerEvent) => void;
-  onStagePointerUp: (e: React.PointerEvent) => void;
-  onItemPointerDown: (e: React.PointerEvent, item: Item) => void;
-  onRotateHandleDown: (e: React.PointerEvent, item: Item) => void;
-  pushHistoryOnChange: () => void;
-  threeDActive: boolean;
-  setThreeDActive: React.Dispatch<React.SetStateAction<boolean>>;
-  corners: Point[];
-  wallColors: Record<string, string>;
-  setWallColors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  selectedOpeningId: string | null;
-  setSelectedOpeningId: React.Dispatch<React.SetStateAction<string | null>>;
-  flooring: RoomFlooring;
-  setFlooring: React.Dispatch<React.SetStateAction<RoomFlooring>>;
-  // Room height + sloped ceilings -- see RoomLayout's own doc comments and
-  // lib/wall-slopes.ts. The canvas needs both to draw the slope overlay and
-  // to work out what fits where.
-  ceilingHeight: number;
-  setCeilingHeight: React.Dispatch<React.SetStateAction<number>>;
-  wallSlopes: WallSlopeMap;
-  setWallSlopes: React.Dispatch<React.SetStateAction<WallSlopeMap>>;
-  roofActions: RoofActions;
-  slopeIssues: Map<string, SlopeFitIssue>;
-  /** Overlaps and blocked doors/windows (lib/clearance.ts). */
-  placementIssues: PlacementIssues;
-  zoomFactor: number;
-  setZoomFactor: React.Dispatch<React.SetStateAction<number>>;
-  isDark: boolean;
-  updateItem: (id: string, patch: Partial<Item>, options?: { history?: boolean }) => void;
-  removeItem: (id: string) => void;
-  duplicateSelected: () => void;
-  removeSelected: () => void;
-  updateOpening: (id: string, patch: Partial<Opening>) => void;
-  removeOpening: (id: string) => void;
-  // Wall keys (wallColorKey() format) that are effectively open -- merges
-  // this room's own wallOverrides with adjacency auto-detected against its
-  // siblings in the multi-room overview. See room-adjacency.ts.
-  openWalls: Map<string, WallOpenInterval[]>;
-  // When set, renders a labeled "back" pill at the bottom-left of the
-  // canvas that navigates here -- "/home/$homeId" for a room opened from a
-  // home's floor plan (home.$homeId.room.$roomId.tsx), "/dashboard" for a
-  // standalone single room (room.$roomId.tsx), which has no overview to
-  // return to.
-  // Previously this lived as a small icon-only button in the header
-  // instead; see Header.tsx's doc comment on why it moved.
-  backUrl?: string;
-  // Overrides the pill's default "Back to Overview" wording. Required
-  // wherever backUrl doesn't actually point at the multi-room overview --
-  // sending someone to the dashboard under an "Overview" label is exactly
-  // the single-room/multi-room conflation this route split exists to undo.
-  backLabel?: string;
-  // Opens the "Save to My Catalog" dialog, prefilled from a draft --
-  // threaded down to InspectorSection's "Save to My Catalog" action on a
-  // selected item. See SidebarProps.openSaveDialog's doc comment for why
-  // this lives at the route level instead of being owned by either side.
-  openSaveDialog: (draft: CatalogSaveDraft) => void;
-}
-
-export interface TourOverlayProps {
-  t: TranslationStrings;
-  tourOpen: boolean;
-  tourStep: number;
-  setTourStep: React.Dispatch<React.SetStateAction<number>>;
-  closeTour: () => void;
-  threeDActive?: boolean;
-  setThreeDActive?: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
 /**
  * Which store a room being edited actually lives in -- the two are
  * genuinely separate systems, not two views of one dataset:
@@ -870,141 +653,4 @@ export interface SlopeFitIssue {
   available: number;
   required: number;
   shortfall: number;
-}
-
-export interface UseRoomPlannerReturn {
-  // State
-  lang: Lang;
-  setLang: (lang: Lang) => void;
-  t: TranslationStrings;
-  roomW: number;
-  setRoomW: React.Dispatch<React.SetStateAction<number>>;
-  roomL: number;
-  setRoomL: React.Dispatch<React.SetStateAction<number>>;
-  draftW: string;
-  setDraftW: React.Dispatch<React.SetStateAction<string>>;
-  draftL: string;
-  setDraftL: React.Dispatch<React.SetStateAction<string>>;
-  dirty: boolean;
-  items: Item[];
-  setItems: React.Dispatch<React.SetStateAction<Item[]>>;
-  openings: Opening[];
-  setOpenings: React.Dispatch<React.SetStateAction<Opening[]>>;
-  selectedIds: Set<string>;
-  setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
-  rulerMode: boolean;
-  setRulerMode: React.Dispatch<React.SetStateAction<boolean>>;
-  collisionEnabled: boolean;
-  setCollisionEnabled: React.Dispatch<React.SetStateAction<boolean>>;
-  snapEnabled: boolean;
-  setSnapEnabled: React.Dispatch<React.SetStateAction<boolean>>;
-  snapGuides: SnapGuide[];
-  rulerStart: Point | null;
-  rulerEnd: Point | null;
-  rulerHover: Point | null;
-  resetMode: "items" | "all" | null;
-  setResetMode: React.Dispatch<React.SetStateAction<"items" | "all" | null>>;
-  marqueeRect: MarqueeRect | null;
-  multiSelectMode: boolean;
-  setMultiSelectMode: React.Dispatch<React.SetStateAction<boolean>>;
-  ctrlHeld: boolean;
-  isPanning: boolean;
-  stageSize: { w: number; h: number };
-  stageReady: boolean;
-  scale: number;
-  roomPxW: number;
-  roomPxL: number;
-  offsetX: number;
-  offsetY: number;
-  canUndo: boolean;
-  canRedo: boolean;
-  tourOpen: boolean;
-  /** The first-visit tour offer is showing (RoomEditor's TourOffer). */
-  tourOffered: boolean;
-  /** Start the tour (true) or decline it (false); either way it's not offered again. */
-  answerTourOffer: (start: boolean) => void;
-  setTourOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  tourStep: number;
-  setTourStep: React.Dispatch<React.SetStateAction<number>>;
-  threeDActive: boolean;
-  setThreeDActive: React.Dispatch<React.SetStateAction<boolean>>;
-  zoomFactor: number;
-  setZoomFactor: React.Dispatch<React.SetStateAction<number>>;
-
-  // Form inputs
-  nName: string;
-  setNName: React.Dispatch<React.SetStateAction<string>>;
-  nW: number;
-  setNW: React.Dispatch<React.SetStateAction<number>>;
-  nL: number;
-  setNL: React.Dispatch<React.SetStateAction<number>>;
-  nColor: string;
-  setNColor: React.Dispatch<React.SetStateAction<string>>;
-  nLayer: ItemLayer;
-  setNLayer: React.Dispatch<React.SetStateAction<ItemLayer>>;
-  nShape: ItemShape;
-  setNShape: React.Dispatch<React.SetStateAction<ItemShape>>;
-  oKind: OpeningKind;
-  setOKind: React.Dispatch<React.SetStateAction<OpeningKind>>;
-  oLeaves: 1 | 2;
-  setOLeaves: React.Dispatch<React.SetStateAction<1 | 2>>;
-  oWall: Opening["wall"];
-  setOWall: React.Dispatch<React.SetStateAction<Opening["wall"]>>;
-  oPos: number;
-  setOPos: React.Dispatch<React.SetStateAction<number>>;
-  oWidth: number;
-  setOWidth: React.Dispatch<React.SetStateAction<number>>;
-  oSlopeLength: number;
-  setOSlopeLength: React.Dispatch<React.SetStateAction<number>>;
-
-  // Refs
-  stageRef: React.RefObject<HTMLDivElement | null>;
-
-  // Helpers / Actions
-  cm: (v: number) => number;
-  undo: () => void;
-  redo: () => void;
-  applyRoom: (customW?: number, customL?: number) => void;
-  addPreset: (preset: Preset) => void;
-  addCustomBox: () => void;
-  removeItem: (id: string) => void;
-  removeSelected: () => void;
-  duplicateSelected: () => void;
-  updateItem: (id: string, patch: Partial<Item>, options?: { history?: boolean }) => void;
-  addOpening: () => void;
-  removeOpening: (id: string) => void;
-  updateOpening: (id: string, patch: Partial<Opening>) => void;
-  confirmReset: () => void;
-  clearRuler: () => void;
-  closeTour: () => void;
-  buildRoomExportPreview: () => ExportPreviewData;
-  /** The room as a share link carries it (lib/share.ts). */
-  buildSharePayload: () => Record<string, unknown>;
-  /** The saved room's name, null when this editor has no saved room behind it. */
-  roomName: string | null;
-  validateRoomImport: (raw: unknown) => ImportValidationResult;
-  applyRoomImport: (raw: unknown) => void;
-  onItemPointerDown: (e: React.PointerEvent, item: Item) => void;
-  onRotateHandleDown: (e: React.PointerEvent, item: Item) => void;
-  onStagePointerDown: (e: React.PointerEvent) => void;
-  onStagePointerMove: (e: React.PointerEvent) => void;
-  onStagePointerUp: (e: React.PointerEvent) => void;
-  pushHistoryOnChange: () => void;
-  corners: Point[];
-  setCorners: React.Dispatch<React.SetStateAction<Point[]>>;
-  wallColors: Record<string, string>;
-  setWallColors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  selectedOpeningId: string | null;
-  setSelectedOpeningId: React.Dispatch<React.SetStateAction<string | null>>;
-  openWalls: Map<string, WallOpenInterval[]>;
-  flooring: RoomFlooring;
-  setFlooring: React.Dispatch<React.SetStateAction<RoomFlooring>>;
-  ceilingHeight: number;
-  setCeilingHeight: React.Dispatch<React.SetStateAction<number>>;
-  wallSlopes: WallSlopeMap;
-  setWallSlopes: React.Dispatch<React.SetStateAction<WallSlopeMap>>;
-  roofActions: RoofActions;
-  slopeIssues: Map<string, SlopeFitIssue>;
-  /** Overlaps and blocked doors/windows (lib/clearance.ts). */
-  placementIssues: PlacementIssues;
 }

@@ -17,51 +17,32 @@ export const INSPECTOR_GROUP_DEFAULTS = {
 
 export type InspectorGroupId = keyof typeof INSPECTOR_GROUP_DEFAULTS;
 
+function savedGroups(): Record<string, boolean> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    // Merged, so a group added later gets its default.
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+      return { ...INSPECTOR_GROUP_DEFAULTS, ...saved };
+    }
+  } catch {
+    // Unreadable: the defaults.
+  }
+  return INSPECTOR_GROUP_DEFAULTS;
+}
+
 /**
- * Which Inspector groups the user has open, remembered across sessions.
- *
- * Only one group in each mode starts open (the dimensions, in both cases),
- * because that's the whole point -- the panel used to render every control
- * at once and grew tall enough to reach the canvas's back button. Someone
- * who works mostly on flooring can open that once and have it stay open.
- *
- * Read in an effect rather than during render: `localStorage` doesn't exist
- * on the server, and seeding state from it during the first render is the
- * hydration trap documented in docs/LEARNINGS.md. The defaults are the
- * SSR-safe placeholder, and a stored value simply replaces them a tick
- * later -- harmless here, since this is presentation state that nothing
- * else is derived from.
+ * Which groups of the inspector are open, remembered. Only the sizes start open: with everything open the
+ * panel grew as tall as the stage.
  */
 export function useInspectorGroups() {
-  const [open, setOpen] = useState<Record<string, boolean>>(INSPECTOR_GROUP_DEFAULTS);
-  const [hydrated, setHydrated] = useState(false);
-
+  const [open, setOpen] = useState(savedGroups);
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          // Merge rather than replace, so a group added in a later release
-          // picks up its default instead of being undefined for anyone who
-          // already has this key saved.
-          setOpen({ ...INSPECTOR_GROUP_DEFAULTS, ...(parsed as Record<string, boolean>) });
-        }
-      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(open));
     } catch {
-      // Unreadable or unparseable -- the defaults are already in place.
+      // Private mode or full: not worth a message.
     }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(open));
-    } catch {
-      // Private mode / quota -- collapsing state isn't worth surfacing.
-    }
-  }, [open, hydrated]);
+  }, [open]);
 
   const toggle = useCallback((id: InspectorGroupId) => {
     setOpen((prev) => ({ ...prev, [id]: !prev[id] }));

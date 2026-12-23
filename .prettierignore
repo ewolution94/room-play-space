@@ -7,3 +7,5 @@ package-lock.json
 bun.lock
 routeTree.gen.ts
 vendor
+# A copy every app has, kept as it is in Folio (packages/server).
+server/feedback.mjs

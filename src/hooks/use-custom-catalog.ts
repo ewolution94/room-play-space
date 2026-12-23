@@ -13,8 +13,7 @@ import {
  * threaded down as a prop to both Sidebar (MyCatalogSection's list) and
  * CanvasArea (InspectorSection's "Save to My Catalog" action) -- those two
  * are siblings, not nested, so the route is the lowest common place a single
- * shared instance can live. See SidebarProps/CanvasAreaProps' own doc
- * comments in types/planner.ts for the fuller reasoning.
+ * shared instance can live.
  */
 export function useCustomCatalog(): UseCustomCatalogReturn {
   const [items, setItems] = useState<CustomCatalogItem[]>([]);

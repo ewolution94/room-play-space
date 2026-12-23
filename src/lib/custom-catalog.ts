@@ -56,13 +56,13 @@ export function loadCustomCatalog(): CustomCatalogItem[] {
   return saved.map(readCatalogItem).filter((i): i is CustomCatalogItem => i !== null);
 }
 
-export function saveCustomCatalog(items: CustomCatalogItem[]): void {
-  if (typeof window === "undefined") return;
+export function saveCustomCatalog(items: CustomCatalogItem[]): boolean {
+  if (typeof window === "undefined") return false;
   const backup = (): Backup => ({ filename: buildExportFilename("my-catalog"), json: items });
   const stored = entriesToKeep(CUSTOM_CATALOG_KEY, backup);
-  if (stored === false) return;
+  if (stored === false) return false;
   const all = withUnreadable(stored, items, readCatalogItem);
-  saveOrReport(CUSTOM_CATALOG_KEY, JSON.stringify(all), backup);
+  return saveOrReport(CUSTOM_CATALOG_KEY, JSON.stringify(all), backup);
 }
 
 export function createCustomCatalogItem(
@@ -73,7 +73,7 @@ export function createCustomCatalogItem(
 
 /**
  * Turns a saved/IKEA catalog entry into a Preset-shaped object so it can be
- * handed straight to the existing addPreset() (use-room-planner.ts) with no
+ * handed straight to the existing addPreset() (use-item-editing.ts) with no
  * changes to that function's own logic -- every catalog-item code path (2D
  * icon, 3D kitModel/proceduralModel, material, collision layer, shape, and
  * even the chair-office "kind: chair" special case) already keys entirely off

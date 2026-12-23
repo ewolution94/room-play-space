@@ -1,0 +1,308 @@
+/*
+ * The colour themes, besides the default in styles.css (Teal). Each is a light and a dark block that
+ * sets only what differs; src/lib/palettes.ts lists them. Worked out in OKLCH from one hue each
+ * (development/plans/planum/themes/themes.mjs), then fixed here: edit them by hand.
+ *
+ * tests/palettes.test.ts holds the contrast of every one, light and dark.
+ */
+
+/* Blueprint. Cobalt on pale blue; dark is light lines on deep blue paper. */
+:root[data-palette="blueprint"] {
+  --ewo-bg: #f9fbff;
+  --ewo-bg-raised: #ffffff;
+  --ewo-bg-sunk: #ebf1fb;
+  --ewo-fg: #171f2f;
+  --ewo-fg-2: #515d72;
+  --ewo-fg-3: #5c687e;
+  --ewo-line: #d8e0ef;
+  --ewo-line-strong: #bcc5d4;
+  --input: #c3cbd9;
+  --primary: #1b56ca;
+  --primary-foreground: #ffffff;
+  --accent: #deeaff;
+  --accent-foreground: #0e3e9d;
+  --muted: #ebf1fb;
+  --ring: #1b56ca;
+  --stage: #f1f6ff;
+  --stage-grid: #dae3f5;
+  --plain-floor: #e8eef9;
+  --wall: #30405c;
+  --wall-paint: #f4f6fb;
+  --item-pencil: #30405c;
+  --item-ink: #171f2f;
+  --scene-background: #f1f6ff;
+  --scene-grid-middle: #c4d2e9;
+  --scene-grid: #dee7f5;
+  --scene-accent: #1b56ca;
+}
+.dark[data-palette="blueprint"] {
+  --ewo-bg: #0e2248;
+  --ewo-bg-raised: #172e5b;
+  --ewo-bg-sunk: #10254e;
+  --ewo-fg: #eef3fa;
+  --ewo-fg-2: #b2bfd6;
+  --ewo-fg-3: #aab7cf;
+  --ewo-line: #2a467a;
+  --ewo-line-strong: #40609d;
+  --input: #3b5b96;
+  --primary: #9cdaff;
+  --primary-foreground: #162934;
+  --accent: #1c4786;
+  --accent-foreground: #cce9ff;
+  --muted: #1d3666;
+  --ring: #9cdaff;
+  --stage: #112751;
+  --stage-grid: #203b6e;
+  --plain-floor: #1d3666;
+  --wall: #b3c2db;
+  --wall-paint: #314d82;
+  --item-paper: #1d3666;
+  --item-pencil: #62718a;
+  --item-ink: #f1f5fb;
+  --item-halo: #0e2248b3;
+  --scene-background: #122955;
+  --scene-grid-middle: #2f4d84;
+  --scene-grid: #1e386b;
+  --item-tint: 25%;
+  --scene-accent: #9cdaff;
+}
+
+/* Clay. Terracotta on warm paper; dark is a deep brown. */
+:root[data-palette="clay"] {
+  --ewo-bg: #fefaf8;
+  --ewo-bg-raised: #ffffff;
+  --ewo-bg-sunk: #f6efeb;
+  --ewo-fg: #271d16;
+  --ewo-fg-2: #675950;
+  --ewo-fg-3: #73645b;
+  --ewo-line: #e7ddd7;
+  --ewo-line-strong: #ccc2bb;
+  --input: #d2c8c2;
+  --primary: #a74728;
+  --primary-foreground: #ffffff;
+  --accent: #ffe3da;
+  --accent-foreground: #792b11;
+  --muted: #f6efeb;
+  --ring: #a74728;
+  --stage: #fbf4f0;
+  --stage-grid: #ece0d9;
+  --plain-floor: #f4ece7;
+  --wall: #4e3b2f;
+  --wall-paint: #f8f5f3;
+  --item-pencil: #4e3b2f;
+  --item-ink: #271d16;
+  --scene-background: #fbf4f0;
+  --scene-grid-middle: #ddcdc3;
+  --scene-grid: #eee4de;
+  --scene-accent: #a74728;
+}
+.dark[data-palette="clay"] {
+  --ewo-bg: #1a1009;
+  --ewo-bg-raised: #271b13;
+  --ewo-bg-sunk: #1f130b;
+  --ewo-fg: #f6f1ee;
+  --ewo-fg-2: #bfafa5;
+  --ewo-fg-3: #b3a398;
+  --ewo-line: #403026;
+  --ewo-line-strong: #5b493d;
+  --input: #554438;
+  --primary: #ed9a6f;
+  --primary-foreground: #1f0b03;
+  --accent: #4a2e1f;
+  --accent-foreground: #ffcbb1;
+  --muted: #302219;
+  --ring: #ed9a6f;
+  --stage: #20140c;
+  --stage-grid: #35271d;
+  --plain-floor: #302219;
+  --wall: #b2a196;
+  --wall-paint: #46372d;
+  --item-paper: #302219;
+  --item-pencil: #705f54;
+  --item-ink: #f8f3f1;
+  --item-halo: #1a1009b3;
+  --scene-background: #23160e;
+  --scene-grid-middle: #47372c;
+  --scene-grid: #33241a;
+  --scene-accent: #ed9a6f;
+}
+
+/* Forest. Deep green on a hint of sage. */
+:root[data-palette="forest"] {
+  --ewo-bg: #f9fcf9;
+  --ewo-bg-raised: #ffffff;
+  --ewo-bg-sunk: #edf2ee;
+  --ewo-fg: #19221a;
+  --ewo-fg-2: #546056;
+  --ewo-fg-3: #5f6b61;
+  --ewo-line: #dae2db;
+  --ewo-line-strong: #bec7bf;
+  --input: #c5cdc6;
+  --primary: #226837;
+  --primary-foreground: #ffffff;
+  --accent: #dcefdf;
+  --accent-foreground: #1c552c;
+  --muted: #edf2ee;
+  --ring: #226837;
+  --stage: #f2f7f3;
+  --stage-grid: #dce6de;
+  --plain-floor: #eaf0ea;
+  --wall: #344537;
+  --wall-paint: #f4f7f5;
+  --item-pencil: #344537;
+  --item-ink: #19221a;
+  --scene-background: #f2f7f3;
+  --scene-grid-middle: #c8d5ca;
+  --scene-grid: #e1e9e2;
+  --scene-accent: #226837;
+}
+.dark[data-palette="forest"] {
+  --ewo-bg: #0b160d;
+  --ewo-bg-raised: #152218;
+  --ewo-bg-sunk: #0e1910;
+  --ewo-fg: #eff4f0;
+  --ewo-fg-2: #aab7ac;
+  --ewo-fg-3: #9daa9f;
+  --ewo-line: #2a382c;
+  --ewo-line-strong: #415244;
+  --input: #3c4d3f;
+  --primary: #7dd18a;
+  --primary-foreground: #021706;
+  --accent: #203d25;
+  --accent-foreground: #b5e6bb;
+  --muted: #1c291e;
+  --ring: #7dd18a;
+  --stage: #0f1a11;
+  --stage-grid: #202e23;
+  --plain-floor: #1c291e;
+  --wall: #9ba99d;
+  --wall-paint: #303f33;
+  --item-paper: #1c291e;
+  --item-pencil: #59685c;
+  --item-ink: #f2f5f3;
+  --item-halo: #0b160db3;
+  --scene-background: #111d13;
+  --scene-grid-middle: #2f3f32;
+  --scene-grid: #1e2c20;
+  --scene-accent: #7dd18a;
+}
+
+/* Berry. Raspberry on a trace of rose; dark is aubergine. */
+:root[data-palette="berry"] {
+  --ewo-bg: #fdfafc;
+  --ewo-bg-raised: #ffffff;
+  --ewo-bg-sunk: #f5eff2;
+  --ewo-fg: #261c21;
+  --ewo-fg-2: #65585f;
+  --ewo-fg-3: #71636a;
+  --ewo-line: #e5dde1;
+  --ewo-line-strong: #cbc1c6;
+  --input: #d1c7cc;
+  --primary: #a52365;
+  --primary-foreground: #ffffff;
+  --accent: #ffe0eb;
+  --accent-foreground: #7f134c;
+  --muted: #f5eff2;
+  --ring: #a52365;
+  --stage: #faf4f7;
+  --stage-grid: #eae0e5;
+  --plain-floor: #f2ecef;
+  --wall: #4b3a43;
+  --wall-paint: #f8f5f7;
+  --item-pencil: #4b3a43;
+  --item-ink: #261c21;
+  --scene-background: #faf4f7;
+  --scene-grid-middle: #dacdd3;
+  --scene-grid: #ece3e8;
+  --scene-accent: #a52365;
+}
+.dark[data-palette="berry"] {
+  --ewo-bg: #1a0e15;
+  --ewo-bg-raised: #271921;
+  --ewo-bg-sunk: #1e1119;
+  --ewo-fg: #f6f1f3;
+  --ewo-fg-2: #bcaeb5;
+  --ewo-fg-3: #b0a1a9;
+  --ewo-line: #402e38;
+  --ewo-line-strong: #5b4651;
+  --input: #55414c;
+  --primary: #f395c3;
+  --primary-foreground: #1f0814;
+  --accent: #4a2a39;
+  --accent-foreground: #ffc4de;
+  --muted: #2f2028;
+  --ring: #f395c3;
+  --stage: #20121a;
+  --stage-grid: #35242d;
+  --plain-floor: #2f2028;
+  --wall: #af9fa8;
+  --wall-paint: #46343e;
+  --item-paper: #2f2028;
+  --item-pencil: #6e5e66;
+  --item-ink: #f7f3f5;
+  --item-halo: #1a0e15b3;
+  --scene-background: #23141c;
+  --scene-grid-middle: #47343e;
+  --scene-grid: #33222b;
+  --scene-accent: #f395c3;
+}
+
+/* Graphite. No colour but the furniture's. */
+:root[data-palette="graphite"] {
+  --ewo-bg: #fbfbfb;
+  --ewo-bg-raised: #ffffff;
+  --ewo-bg-sunk: #f0f1f1;
+  --ewo-fg: #1e1f20;
+  --ewo-fg-2: #5b5c5e;
+  --ewo-fg-3: #666869;
+  --ewo-line: #dfe0e0;
+  --ewo-line-strong: #c3c4c5;
+  --input: #cacacb;
+  --primary: #252728;
+  --primary-foreground: #ffffff;
+  --accent: #e9e9ea;
+  --accent-foreground: #464849;
+  --muted: #f0f1f1;
+  --ring: #252728;
+  --stage: #f5f6f6;
+  --stage-grid: #e2e3e4;
+  --plain-floor: #edeeee;
+  --wall: #3e4042;
+  --wall-paint: #f6f6f6;
+  --item-pencil: #3e4042;
+  --item-ink: #1e1f20;
+  --scene-background: #f5f6f6;
+  --scene-grid-middle: #d0d1d2;
+  --scene-grid: #e5e6e7;
+  --scene-accent: #252728;
+}
+.dark[data-palette="graphite"] {
+  --ewo-bg: #121314;
+  --ewo-bg-raised: #1d1e1f;
+  --ewo-bg-sunk: #151617;
+  --ewo-fg: #f2f2f3;
+  --ewo-fg-2: #b1b3b4;
+  --ewo-fg-3: #a5a6a8;
+  --ewo-line: #333436;
+  --ewo-line-strong: #4c4d4f;
+  --input: #464849;
+  --primary: #eaebec;
+  --primary-foreground: #111212;
+  --accent: #353536;
+  --accent-foreground: #d7d7d8;
+  --muted: #242527;
+  --ring: #eaebec;
+  --stage: #161718;
+  --stage-grid: #292a2c;
+  --plain-floor: #242527;
+  --wall: #a3a5a6;
+  --wall-paint: #393b3c;
+  --item-paper: #242527;
+  --item-pencil: #626365;
+  --item-ink: #f4f4f5;
+  --item-halo: #121314b3;
+  --scene-background: #181a1b;
+  --scene-grid-middle: #393b3c;
+  --scene-grid: #272829;
+  --scene-accent: #eaebec;
+}

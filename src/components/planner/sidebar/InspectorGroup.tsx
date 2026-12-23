@@ -36,27 +36,25 @@ export function InspectorGroup({
   children,
 }: InspectorGroupProps) {
   return (
-    <div className="rounded-md border border-border/40 bg-background/40 overflow-hidden">
+    <div className="border-b last:border-b-0">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left transition-colors hover:bg-accent/40"
+        className="flex w-full items-center gap-1.5 rounded-sm px-1 py-2.5 text-left hover:text-primary"
       >
         <span className="shrink-0 text-muted-foreground">{icon}</span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
-        </span>
+        <span className="text-[13px] font-semibold">{title}</span>
         <span className="ml-auto flex min-w-0 items-center gap-1.5">
           {!open && summary}
           <ChevronDown
-            className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-200 ${
+            className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ${
               open ? "rotate-180" : ""
             }`}
           />
         </span>
       </button>
-      {open && <div className="border-t border-border/30 p-2">{children}</div>}
+      {open && <div className="px-1 pb-3">{children}</div>}
     </div>
   );
 }

@@ -123,7 +123,7 @@ export function MeasurementsDialog({
             {rooms.map((room) => (
               <div key={room.roomId}>
                 {scope === "home" && (
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                  <h4 className="text-xs font-bold text-muted-foreground mb-1.5">
                     {room.roomName}
                   </h4>
                 )}

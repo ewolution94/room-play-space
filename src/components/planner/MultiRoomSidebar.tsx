@@ -206,7 +206,7 @@ export function MultiRoomSidebar({
             className="h-9 w-9 p-0"
             onClick={onToggleCollapsed}
           >
-            <Plus className="h-4 w-4 text-emerald-500" />
+            <Plus className="h-4 w-4 text-primary" />
           </Button>
         </HoverTooltip>
       </aside>
@@ -231,8 +231,8 @@ export function MultiRoomSidebar({
 
       {/* SECTION: Add New Room / Hallway */}
       <div className="rounded-xl border bg-card p-4 shadow-sm flex flex-col gap-3">
-        <div className="flex items-center gap-1.5 font-semibold text-primary border-b pb-2">
-          <Plus className="h-4 w-4 text-emerald-500" />
+        <div className="flex items-center gap-1.5 font-semibold border-b pb-2">
+          <Plus className="h-4 w-4 text-primary" />
           <span>
             {createMode === "hallway"
               ? lang === "de"
@@ -296,7 +296,7 @@ export function MultiRoomSidebar({
                     }`}
                   >
                     <Icon className="h-4 w-4" />
-                    <span className="text-[10px] font-semibold leading-tight">
+                    <span className="text-xs font-semibold leading-tight">
                       {lang === "de" ? flow.labelDe : flow.labelEn}
                     </span>
                   </button>
@@ -353,7 +353,7 @@ export function MultiRoomSidebar({
                 <Button
                   type="submit"
                   size="sm"
-                  className="w-full text-xs h-8 font-semibold bg-emerald-600 hover:bg-emerald-500 text-white mt-1 gap-1"
+                  className="w-full text-xs h-8 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground mt-1 gap-1"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{t.addRoom}</span>
@@ -372,7 +372,7 @@ export function MultiRoomSidebar({
                   type="button"
                   size="sm"
                   onClick={addExampleRoom}
-                  className="w-full text-xs h-8 font-semibold bg-emerald-600 hover:bg-emerald-500 text-white gap-1"
+                  className="w-full text-xs h-8 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>{lang === "de" ? "Beispielraum hinzufügen" : "Add the example room"}</span>
@@ -384,14 +384,14 @@ export function MultiRoomSidebar({
               <div className="flex flex-col gap-3">
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {lang === "de"
-                    ? "Wähle eine Form, zieh die Wände auf Maß und setze Türen und Fenster -- Schritt für Schritt."
-                    : "Pick a shape, drag its walls to size, then place doors and windows -- one step at a time."}
+                    ? "Wähle eine Form, zieh die Wände auf Maß und setze Türen und Fenster, Schritt für Schritt."
+                    : "Pick a shape, drag its walls to size, then place doors and windows, one step at a time."}
                 </p>
                 <Button
                   type="button"
                   size="sm"
                   onClick={() => setWizardOpen(true)}
-                  className="w-full text-xs h-8 font-semibold bg-emerald-600 hover:bg-emerald-500 text-white gap-1"
+                  className="w-full text-xs h-8 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1"
                 >
                   <Wand2 className="h-3.5 w-3.5" />
                   <span>{lang === "de" ? "Assistent öffnen" : "Open the wizard"}</span>
@@ -502,7 +502,7 @@ export function MultiRoomSidebar({
             <Button
               type="submit"
               size="sm"
-              className="w-full text-xs h-8 font-semibold bg-emerald-600 hover:bg-emerald-500 text-white mt-1 gap-1"
+              className="w-full text-xs h-8 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground mt-1 gap-1"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{lang === "de" ? "Flur hinzufügen" : "Add Hallway"}</span>
@@ -513,10 +513,10 @@ export function MultiRoomSidebar({
 
       {/* SECTION: List of Rooms */}
       <div className="rounded-xl border bg-card p-4 shadow-sm flex flex-col gap-2">
-        <div className="flex items-center gap-1.5 font-semibold text-primary border-b pb-2 mb-1">
-          <FolderOpen className="h-4 w-4 text-sky-500" />
+        <div className="flex items-center gap-1.5 font-semibold border-b pb-2 mb-1">
+          <FolderOpen className="h-4 w-4 text-primary" />
           <span>
-            {lang === "de" ? "Räume Liste" : "Rooms List"} ({rooms.length})
+            {lang === "de" ? "Räume" : "Rooms"} ({rooms.length})
           </span>
         </div>
 
@@ -554,7 +554,7 @@ export function MultiRoomSidebar({
                     labels, RoomDimensionBadge): a room whose walls were
                     dragged in the guided wizard has a fractional footprint,
                     and unrounded that prints ~15 digits in a 320px column. */}
-                <span className="text-[10px] text-muted-foreground font-mono shrink-0 ml-2">
+                <span className="text-xs text-muted-foreground tabular-nums shrink-0 ml-2">
                   {Math.round(room.width)}x{Math.round(room.length)}
                 </span>
               </div>

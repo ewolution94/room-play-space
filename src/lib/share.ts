@@ -1,14 +1,25 @@
 /**
- * Shareable links: a room travels inside the link itself, after the `#`. Browsers never send
+ * Shareable links: a room or a home travels inside the link itself, after the `#`. Browsers never send
  * the fragment to a server, so a shared room never leaves the two browsers involved -- the same
  * promise as the rest of the app (no account, no backend).
  *
- * Format: `r1.` + base64url(deflate-raw(JSON)). The JSON is the room export payload
- * (buildRoomExportPreview) plus the room's name and colour; `r1` is there so a later format can
- * be told apart. CompressionStream is built into every current browser and Node, so this needs
+ * Format: `r1.` or `h1.` + base64url(deflate-raw(JSON)). For a room the JSON is the room export
+ * payload (buildRoomExportPreview) plus the room's name and colour, for a home its name and floors
+ * (lib/home-share.ts); the 1 is there so a later format can be told apart. CompressionStream is built into every current browser and Node, so this needs
  * no dependency.
  */
-const PREFIX = "r1.";
+const PREFIX = { room: "r1.", home: "h1." };
+export type ShareKind = keyof typeof PREFIX;
+
+/** What a link's fragment says it holds. */
+export function shareKind(fragment: string): ShareKind | null {
+  const body = fragment.replace(/^#/, "");
+  if (body.startsWith(PREFIX.home)) return "home";
+  return body.startsWith(PREFIX.room) ? "room" : null;
+}
+
+/** Some apps cut a pasted link off somewhere past this many letters. */
+export const LONG_LINK = 8000;
 
 /**
  * A decoded link may inflate to at most this many bytes. A real room is a few KB (an import is
@@ -33,7 +44,7 @@ async function pipe(
     size += value.byteLength;
     if (size > limit) {
       await reader.cancel();
-      throw new ShareLinkError("The link holds more than a room can be.");
+      throw new ShareLinkError("The link holds more than a plan can be.");
     }
     chunks.push(value);
   }
@@ -61,23 +72,24 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
 }
 
 /** The part after `#` for `payload`. */
-export async function encodeShare(payload: unknown): Promise<string> {
+export async function encodeShare(payload: unknown, kind: ShareKind = "room"): Promise<string> {
   const json = new TextEncoder().encode(JSON.stringify(payload));
-  return PREFIX + toBase64Url(await pipe(json, new CompressionStream("deflate-raw")));
+  return PREFIX[kind] + toBase64Url(await pipe(json, new CompressionStream("deflate-raw")));
 }
 
 /**
  * The payload a link's fragment (with or without the leading `#`) carries. Throws ShareLinkError
  * for anything that isn't one of ours, damaged or too big; what it returns still has to go
- * through importSchema like any other import.
+ * through importSchema or homeFromShare like any other import.
  */
 export async function decodeShare(fragment: string): Promise<unknown> {
   const body = fragment.replace(/^#/, "");
-  if (!body.startsWith(PREFIX)) throw new ShareLinkError("This isn't a PLANUM room link.");
+  const kind = shareKind(body);
+  if (!kind) throw new ShareLinkError("This isn't a PLANUM link.");
   let json: Uint8Array<ArrayBuffer>;
   try {
     json = await pipe(
-      fromBase64Url(body.slice(PREFIX.length)),
+      fromBase64Url(body.slice(PREFIX[kind].length)),
       new DecompressionStream("deflate-raw"),
       MAX_SHARE_BYTES,
     );

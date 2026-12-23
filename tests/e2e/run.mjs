@@ -1,7 +1,9 @@
 // Planum end to end, in a real browser against the production server (server/server.mjs) and a
 // fresh build.
 //
-//   node tests/e2e/run.mjs [--no-build] [--headed] [--grep words] [--port N] [--base URL] [--ignore regex] [--record]
+//   node tests/e2e/run.mjs [--no-build] [--headed] [--grep words] [--part 1/2] [--port N] [--base URL] [--ignore regex] [--record]
+//
+// --part runs one share of the tests, so several can go at once, each on its own port.
 //
 // Every test (tests/e2e/tests.mjs) runs in a browser context of its own, and fails, on top of its own
 // asserts, when the page logs an error or asks anything of another origin. --base runs the same
@@ -26,6 +28,7 @@ const option = (name, fallback) => {
 const port = Number(option("--port", 3114));
 const base = option("--base", `http://localhost:${port}`);
 const grep = option("--grep", "");
+const [part, parts] = option("--part", "1/1").split("/").map(Number);
 const ignore = option("--ignore") ? new RegExp(option("--ignore")) : null;
 const WORKERS = 4;
 
@@ -115,12 +118,20 @@ async function run(name, test) {
 try {
   const queue = flag("--record")
     ? [["record fixtures/current.json", record]]
-    : Object.entries(tests).filter(([name]) => name.includes(grep));
-  await Promise.all(
-    Array.from({ length: WORKERS }, async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) await run(...next);
-    }),
-  );
+    : Object.entries(tests)
+        .filter(([name]) => name.includes(grep))
+        .filter((_, i) => i % parts === part - 1);
+  // The browser draws 3D for all its pages on one software renderer: two at once wait for each other
+  // until they time out. So the 3D tests take turns, on a worker of their own.
+  const isHeavy = ([name]) => name.includes("3D");
+  const work = async (list) => {
+    for (let next = list.shift(); next; next = list.shift()) await run(...next);
+  };
+  const light = queue.filter((entry) => !isHeavy(entry));
+  await Promise.all([
+    work(queue.filter(isHeavy)),
+    ...Array.from({ length: WORKERS - 1 }, () => work(light)),
+  ]);
 } finally {
   await browser.close();
   child?.kill("SIGTERM");

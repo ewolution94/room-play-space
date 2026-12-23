@@ -1,69 +1,123 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { themeShift } from "../../vendor/ewo/elements/theme-shift.js";
+import { DEFAULT_PALETTE, PALETTES, isPalette, type Palette } from "@/lib/palettes";
 import { writeStorage } from "@/lib/storage";
 
 export type Theme = "light" | "dark";
+/** What was picked: "system" follows the device. */
+export type ThemeChoice = Theme | "system";
 
-/**
- * Each theme's --background as hex, for theme-color: the browser chrome
- * around the page and, installed to a home screen, the status bar.
- */
-export const THEME_COLOR: Record<Theme, string> = { light: "#ffffff", dark: "#020618" };
+const KEY = "planner-theme";
+const PALETTE_KEY = "planner-palette";
 
-// The SSR pass has no window, so the initial render always yields "light"
-// -- read the real preference in a layout effect (before paint) instead of
-// in the useState initializer, so the client's first render matches the
-// server's and hydration doesn't fail with a mismatch.
-const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)");
 
-function readStoredTheme(): Theme {
-  const saved = window.localStorage.getItem("planner-theme");
-  if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+/** Nothing stored is "system". */
+function readChoice(): ThemeChoice {
+  const saved = window.localStorage.getItem(KEY);
+  return saved === "light" || saved === "dark" ? saved : "system";
 }
 
-export function useTheme() {
-  // `null` until the stored preference has been read. Applying the SSR default
-  // before that would save "light" over the user's choice whenever the
-  // component mounts twice before its first re-render: the update from the
-  // first mount is dropped, and the second mount reads the "light" the first
-  // one just wrote (seen in dev, opening a room from the dashboard).
-  const [theme, setTheme] = useState<Theme | null>(null);
+/** Nothing stored, or a theme there no longer is, is the default. */
+function readPalette(): Palette {
+  const saved = window.localStorage.getItem(PALETTE_KEY);
+  return isPalette(saved) ? saved : DEFAULT_PALETTE;
+}
 
-  useIsomorphicLayoutEffect(() => {
-    setTheme(readStoredTheme());
-  }, []);
+const resolve = (choice: ThemeChoice): Theme =>
+  choice === "system" ? (prefersDark().matches ? "dark" : "light") : choice;
 
-  useIsomorphicLayoutEffect(() => {
-    if (theme === null) return;
-    const root = window.document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[theme]);
-    writeStorage("planner-theme", theme);
-  }, [theme]);
+// One store for every page and panel. `src/boot.js` has already put the theme on the page before
+// the first paint, so the first read only has to agree with it.
+type State = { choice: ThemeChoice; theme: Theme; palette: Palette };
+let state: State | null = null;
+const listeners = new Set<() => void>();
 
-  // Listen to system theme changes if no manual preference is stored
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const listener = (e: MediaQueryListEvent) => {
-      const saved = window.localStorage.getItem("planner-theme");
-      if (!saved) {
-        setTheme(e.matches ? "dark" : "light");
-      }
+function current(): State {
+  if (!state) {
+    const choice = readChoice();
+    state = { choice, theme: resolve(choice), palette: readPalette() };
+    // The print dialog makes the page "light" for the paper, and the browser reports that like any
+    // change of the system's theme. The screen behind the dialog stays as it is.
+    let printing = false;
+    const follow = () => {
+      if (printing || window.matchMedia("print").matches || state?.choice !== "system") return;
+      const theme = resolve("system");
+      if (theme !== state.theme) put({ ...state, theme });
     };
-    media.addEventListener("change", listener);
-    return () => media.removeEventListener("change", listener);
-  }, []);
+    prefersDark().addEventListener("change", follow);
+    window.addEventListener("beforeprint", () => (printing = true));
+    window.addEventListener("afterprint", () => {
+      // The page may be back on the screen a moment before the system's theme is.
+      setTimeout(() => {
+        printing = false;
+        follow();
+      }, 300);
+    });
+  }
+  return state;
+}
 
-  const current = theme ?? "light";
+function put(next: State) {
+  state = next;
+  const root = document.documentElement;
+  root.classList.toggle("dark", next.theme === "dark");
+  root.dataset.palette = next.palette;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", PALETTES[next.palette].page[next.theme]);
+  listeners.forEach((listener) => listener());
+}
+
+function choose(choice: ThemeChoice) {
+  if (choice === "system") window.localStorage.removeItem(KEY);
+  else writeStorage(KEY, choice);
+  want({ choice, theme: resolve(choice) });
+}
+
+function choosePalette(palette: Palette) {
+  if (palette === DEFAULT_PALETTE) window.localStorage.removeItem(PALETTE_KEY);
+  else writeStorage(PALETTE_KEY, palette);
+  want({ palette });
+}
+
+/** What was picked last: the page follows a moment later, and a second pick may come before it has. */
+let wanted: State | null = null;
+
+function want(change: Partial<State>) {
+  const now = wanted ?? current();
+  const next = { ...now, ...change };
+  if (next.theme === now.theme && next.palette === now.palette) {
+    if (wanted) wanted = next;
+    else put(next);
+    return;
+  }
+  wanted = next;
+  // Under a short blur, with React's part of the change (the 3D view) in the same step.
+  themeShift(() => {
+    if (!wanted) return;
+    const latest = wanted;
+    wanted = null;
+    flushSync(() => put(latest));
+  });
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+export function useTheme() {
+  const { choice, theme, palette } = useSyncExternalStore(subscribe, current);
+  const toggleTheme = useCallback(() => choose(current().theme === "dark" ? "light" : "dark"), []);
   return {
-    theme: current,
-    setTheme: (next: Theme) => setTheme(next),
-    isDark: current === "dark",
-    toggleTheme: () =>
-      setTheme((prev) => ((prev ?? readStoredTheme()) === "dark" ? "light" : "dark")),
+    choice,
+    theme,
+    palette,
+    isDark: theme === "dark",
+    setTheme: choose,
+    setPalette: choosePalette,
+    toggleTheme,
   };
 }
