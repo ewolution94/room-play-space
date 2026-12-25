@@ -2,6 +2,7 @@
   "name": "planum",
   "private": true,
   "sideEffects": [
+    "./src/lib/storage-fallback.ts",
     "**/*.css",
     "src/main.tsx",
     "vendor/ewo/elements/*.js"

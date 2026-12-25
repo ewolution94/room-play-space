@@ -327,6 +327,7 @@ export function MultiRoomSidebar({
                       value={newRoomW}
                       onCommit={setNewRoomW}
                       className="h-8 text-xs mt-1"
+                      aria-label={lang === "de" ? "Breite (cm)" : "Width (cm)"}
                     />
                   </div>
                   <div>
@@ -339,6 +340,7 @@ export function MultiRoomSidebar({
                       value={newRoomL}
                       onCommit={setNewRoomL}
                       className="h-8 text-xs mt-1"
+                      aria-label={lang === "de" ? "Länge (cm)" : "Length (cm)"}
                     />
                   </div>
                 </div>
@@ -452,6 +454,7 @@ export function MultiRoomSidebar({
                   value={hallwayArmWidth}
                   onCommit={setHallwayArmWidth}
                   className="h-8 text-xs mt-1"
+                  aria-label={lang === "de" ? "Breite (cm)" : "Width (cm)"}
                 />
               </div>
               <div>
@@ -474,6 +477,19 @@ export function MultiRoomSidebar({
                   value={hallwayLegX}
                   onCommit={setHallwayLegX}
                   className="h-8 text-xs mt-1"
+                  aria-label={
+                    hallwayShape === "straight"
+                      ? lang === "de"
+                        ? "Länge (cm)"
+                        : "Length (cm)"
+                      : hallwayShape === "t"
+                        ? lang === "de"
+                          ? "Balkenlänge (cm)"
+                          : "Bar length (cm)"
+                        : lang === "de"
+                          ? "Arm 1 (cm)"
+                          : "Arm 1 (cm)"
+                  }
                 />
               </div>
             </div>
@@ -495,6 +511,15 @@ export function MultiRoomSidebar({
                   value={hallwayLegY}
                   onCommit={setHallwayLegY}
                   className="h-8 text-xs mt-1"
+                  aria-label={
+                    hallwayShape === "t"
+                      ? lang === "de"
+                        ? "Stiellänge (cm)"
+                        : "Stem length (cm)"
+                      : lang === "de"
+                        ? "Arm 2 (cm)"
+                        : "Arm 2 (cm)"
+                  }
                 />
               </div>
             )}
@@ -531,6 +556,14 @@ export function MultiRoomSidebar({
             {rooms.map((room) => (
               <div
                 key={room.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={room.id === selectedRoomId || selectedRoomIds.has(room.id)}
+                onKeyDown={(e) => {
+                  if ((e.key !== "Enter" && e.key !== " ") || e.repeat) return;
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }}
                 onClick={() => {
                   setSelectedRoomIds(new Set());
                   setSelectedRoomId(room.id === selectedRoomId ? null : room.id);

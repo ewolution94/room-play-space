@@ -80,11 +80,23 @@ export function CreateSingleRoomFlow({ lang, open, onOpenChange }: CreateSingleR
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{lang === "de" ? "Breite (cm)" : "Width (cm)"}</Label>
-              <NumberField min={100} max={2000} value={width} onCommit={setWidth} />
+              <NumberField
+                min={100}
+                max={2000}
+                value={width}
+                onCommit={setWidth}
+                aria-label={lang === "de" ? "Breite (cm)" : "Width (cm)"}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>{lang === "de" ? "Länge (cm)" : "Length (cm)"}</Label>
-              <NumberField min={100} max={2000} value={length} onCommit={setLength} />
+              <NumberField
+                min={100}
+                max={2000}
+                value={length}
+                onCommit={setLength}
+                aria-label={lang === "de" ? "Länge (cm)" : "Length (cm)"}
+              />
             </div>
           </div>
           <ColorSwatchPicker lang={lang} value={color} onChange={setColor} />

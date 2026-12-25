@@ -146,9 +146,14 @@ export function CatalogSection({ t, lang, addPreset, startCatalogDrag }: Catalog
           )}
         </div>
         <Tabs value={activeLayer} onValueChange={(v) => setActiveLayer(v as CatalogLayer)}>
-          <TabsList className="grid w-full grid-cols-4">
+          {/* As wide as their words: four equal columns ran the German ones into each other. */}
+          <TabsList className="flex w-full">
             {LAYER_ORDER.map((layer) => (
-              <TabsTrigger key={layer} value={layer} className="text-[11px]">
+              <TabsTrigger
+                key={layer}
+                value={layer}
+                className="flex-auto px-0.5 text-[11px] max-lg:text-[10.5px] max-lg:tracking-tight"
+              >
                 {t.catalogLayers[layer] ?? layer}
               </TabsTrigger>
             ))}

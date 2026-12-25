@@ -251,6 +251,7 @@ export function MultiRoomInspector({
                       value={selectedRoom.width}
                       onCommit={(w) => updateSelectedRoom({ width: w })}
                       className="h-8 text-xs mt-1"
+                      aria-label={lang === "de" ? "Breite (cm)" : "Width (cm)"}
                     />
                   </div>
                   <div>
@@ -263,6 +264,7 @@ export function MultiRoomInspector({
                       value={selectedRoom.length}
                       onCommit={(l) => updateSelectedRoom({ length: l })}
                       className="h-8 text-xs mt-1"
+                      aria-label={lang === "de" ? "Länge (cm)" : "Length (cm)"}
                     />
                   </div>
                 </div>

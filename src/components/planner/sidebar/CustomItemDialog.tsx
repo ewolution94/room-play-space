@@ -119,6 +119,7 @@ export function CustomItemDialog({
                   value={nW}
                   onCommit={setNW}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={t.width}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
@@ -136,6 +137,7 @@ export function CustomItemDialog({
                   value={nL}
                   onCommit={setNL}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={t.length}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm

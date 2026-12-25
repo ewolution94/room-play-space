@@ -54,7 +54,7 @@ export function CatalogTile({
           className="h-4.5 w-4.5 text-foreground/85 transition group-hover:scale-105"
           strokeWidth={1.5}
         />
-        <span className="line-clamp-2 text-[11px] font-medium leading-tight text-muted-foreground">
+        <span className="line-clamp-2 w-full hyphens-auto break-words text-[11px] font-medium leading-tight text-muted-foreground">
           {label}
         </span>
       </button>

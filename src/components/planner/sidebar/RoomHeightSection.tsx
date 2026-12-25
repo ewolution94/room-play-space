@@ -110,6 +110,7 @@ export function RoomHeightSection({
           value={ceilingHeight}
           onCommit={setCeilingHeight}
           disabled={disabled}
+          aria-label={t.roomHeight}
         />
       </div>
 
@@ -174,6 +175,7 @@ export function RoomHeightSection({
                       value={slope.kneeHeight}
                       onCommit={(v) => setSlope(key, { kneeHeight: v })}
                       disabled={disabled}
+                      aria-label={lang === "de" ? "Kniestock" : "Knee wall"}
                     />
                   </div>
                   <div className="space-y-1">
@@ -186,6 +188,7 @@ export function RoomHeightSection({
                       value={slope.run}
                       onCommit={(v) => setSlope(key, { run: v })}
                       disabled={disabled}
+                      aria-label={lang === "de" ? "Tiefe" : "Depth"}
                     />
                   </div>
                 </div>

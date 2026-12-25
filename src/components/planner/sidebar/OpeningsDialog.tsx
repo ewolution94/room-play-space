@@ -288,6 +288,7 @@ export function OpeningsDialog({
                   value={oPos}
                   onCommit={setOPos}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={t.position}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
@@ -305,6 +306,7 @@ export function OpeningsDialog({
                   value={oWidth}
                   onCommit={setOWidth}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={t.width}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm

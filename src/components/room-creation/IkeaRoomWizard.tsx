@@ -402,6 +402,7 @@ export function IkeaRoomWizard({
                   max={2000}
                   value={Math.round(bb.width)}
                   onCommit={(w) => applyBoundingSize(w, bb.height)}
+                  aria-label={lang === "de" ? "Breite (cm)" : "Width (cm)"}
                 />
               </div>
               <div className="space-y-1.5">
@@ -411,6 +412,7 @@ export function IkeaRoomWizard({
                   max={2000}
                   value={Math.round(bb.height)}
                   onCommit={(l) => applyBoundingSize(bb.width, l)}
+                  aria-label={lang === "de" ? "Länge (cm)" : "Length (cm)"}
                 />
               </div>
             </div>

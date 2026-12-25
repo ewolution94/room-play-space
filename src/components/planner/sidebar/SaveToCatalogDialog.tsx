@@ -144,6 +144,7 @@ export function SaveToCatalogDialog({
                   value={w}
                   onCommit={setW}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={lang === "de" ? "Breite" : "Width"}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
@@ -163,6 +164,7 @@ export function SaveToCatalogDialog({
                   value={l}
                   onCommit={setL}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={lang === "de" ? "Länge" : "Length"}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
@@ -185,6 +187,7 @@ export function SaveToCatalogDialog({
                   value={h}
                   onCommit={setH}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={lang === "de" ? "Höhe" : "Height"}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm
@@ -204,6 +207,7 @@ export function SaveToCatalogDialog({
                   value={elevation}
                   onCommit={setElevation}
                   className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 pl-1.5 pr-7 h-8 text-xs w-full bg-transparent"
+                  aria-label={lang === "de" ? "Bodenabstand" : "Elevation"}
                 />
                 <span className="absolute right-2 text-xs font-medium text-muted-foreground select-none">
                   cm

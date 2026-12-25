@@ -119,7 +119,7 @@ export function Header({
         {viewOnly ? (
           <SettingsButton lang={lang} onClick={onOpenSettings} />
         ) : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {/* History: a single segmented control reads as one unit rather
                 than two separate buttons, and is the most frequently used
                 pair here -- kept unconditionally visible, unlike everything
@@ -129,12 +129,13 @@ export function Header({
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={t.undo}
                   onClick={undo}
                   disabled={!canUndo}
                   className="rounded-none px-2 sm:px-3"
                 >
-                  <Undo2 className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">{t.undo}</span>
+                  <Undo2 className="h-4 w-4 lg:mr-1" />
+                  <span className="hidden lg:inline">{t.undo}</span>
                 </Button>
               </HoverTooltip>
               <div className="h-5 w-px bg-border" />
@@ -142,12 +143,13 @@ export function Header({
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={t.redo}
                   onClick={redo}
                   disabled={!canRedo}
                   className="rounded-none px-2 sm:px-3"
                 >
-                  <Redo2 className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">{t.redo}</span>
+                  <Redo2 className="h-4 w-4 lg:mr-1" />
+                  <span className="hidden lg:inline">{t.redo}</span>
                 </Button>
               </HoverTooltip>
             </div>
@@ -189,10 +191,10 @@ export function Header({
                 buttons at the top level) also makes them harder to hit by
                 accident. */}
             <DropdownMenu>
-              <HoverTooltip content="More">
+              <HoverTooltip content={lang === "de" ? "Mehr" : "More"}>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    aria-label="More"
+                    aria-label={lang === "de" ? "Mehr" : "More"}
                     variant="outline"
                     size="sm"
                     className="h-9 w-9 p-0 shrink-0"

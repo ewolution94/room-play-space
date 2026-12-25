@@ -220,3 +220,29 @@ describe("scheduleSave", () => {
     assert.equal(loadSingleRooms()[0].width, 777);
   });
 });
+
+describe("a room whose furniture or doors have lost a number", () => {
+  test("is drawn, and nothing in it is dropped", () => {
+    const table = { id: "t", name: "Table", width: "text", length: null, x: 40 };
+    const read = readRoom(room("a", { items: [table], openings: [{}, { id: "d", width: 90 }] }))!;
+    const numbers = (v: object, keys: string[]) =>
+      keys.map((k) => (v as Record<string, unknown>)[k]);
+    assert.deepEqual(
+      numbers(read.items[0], ["width", "length", "x", "y", "rotation"]),
+      [50, 50, 40, 0, 0],
+    );
+    assert.equal(read.items[0].name, "Table");
+    assert.deepEqual(
+      read.openings.map((o) => [o.position, o.width]),
+      [
+        [0, 0],
+        [0, 90],
+      ],
+    );
+  });
+
+  test("a sound room comes back as it is", () => {
+    const sound = room("a", { items: [{ id: "t", width: 1, length: 2, x: 3, y: 4, rotation: 5 }] });
+    assert.equal(readRoom(sound), sound);
+  });
+});

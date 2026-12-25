@@ -24,6 +24,15 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isObjList = (v: unknown) => v === undefined || (Array.isArray(v) && v.every(isObj));
 
+const ITEM_GAPS = { width: 50, length: 50, x: 0, y: 0, rotation: 0 };
+const OPENING_GAPS = { position: 0, width: 0 };
+const hasNumbers = (v: Obj, gaps: Record<string, number>) =>
+  Object.keys(gaps).every((k) => isNum(v[k]));
+const withNumbers = (v: Obj, gaps: Record<string, number>): Obj => ({
+  ...v,
+  ...Object.fromEntries(Object.entries(gaps).filter(([k]) => !isNum(v[k]))),
+});
+
 /** The room, with harmless gaps filled, or null when it can't be drawn. */
 export function readRoom(v: unknown): RoomLayout | null {
   if (!isObj(v) || typeof v.id !== "string") return null;
@@ -34,6 +43,16 @@ export function readRoom(v: unknown): RoomLayout | null {
     if (!Array.isArray(c) || !c.every((p) => isObj(p) && isNum(p.x) && isNum(p.y))) return null;
   }
   const gaps: Partial<RoomLayout> = {};
+  const items = v.items as Obj[] | undefined;
+  const openings = v.openings as Obj[] | undefined;
+  // An item without a size gets one, so it's there to be seen and corrected; an opening without a
+  // width has none, so it draws nothing.
+  if (items?.some((i) => !hasNumbers(i, ITEM_GAPS)))
+    gaps.items = items.map((i) => withNumbers(i, ITEM_GAPS)) as unknown as RoomLayout["items"];
+  if (openings?.some((o) => !hasNumbers(o, OPENING_GAPS)))
+    gaps.openings = openings.map((o) =>
+      withNumbers(o, OPENING_GAPS),
+    ) as unknown as RoomLayout["openings"];
   if (!isNum(v.x)) gaps.x = 0;
   if (!isNum(v.y)) gaps.y = 0;
   if (typeof v.name !== "string") gaps.name = "Room";

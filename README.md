@@ -98,15 +98,16 @@ npm install
 npm run dev
 ```
 
-| Command            | What it does                                   |
-| ------------------ | ---------------------------------------------- |
-| `npm run dev`      | Vite dev server on port 8080.                  |
-| `npm run build`    | Production build.                              |
-| `npm start`        | Serves the build (`server/server.mjs`).        |
-| `npm test`         | Unit tests, `node:test`, no framework.         |
-| `npm run test:e2e` | Builds, then drives the app in a real browser. |
-| `npm run lint`     | ESLint and Prettier.                           |
-| `npm run check`    | Type-check.                                    |
+| Command                                     | What it does                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`                               | Vite dev server on port 8080.                                                      |
+| `npm run build`                             | Production build.                                                                  |
+| `npm start`                                 | Serves the build (`server/server.mjs`).                                            |
+| `npm test`                                  | Unit tests, `node:test`, no framework.                                             |
+| `npm run test:e2e`                          | Builds, then drives the app in a real browser.                                     |
+| `node ../folio/e2e/run.mjs room-play-space` | The checks every app shares: damaged saves, offline, widths, keyboard. Local only. |
+| `npm run lint`                              | ESLint and Prettier.                                                               |
+| `npm run check`                             | Type-check.                                                                        |
 
 Run `test:e2e` before a push: it covers what unit tests can't reach (dragging,
 snapping, undo, the floating inspector, 3D, share links, files, old data, the
