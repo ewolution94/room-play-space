@@ -92,7 +92,14 @@ async function syncAssets() {
 
 async function precacheShell() {
   const response = await fetch(SHELL_URL, { cache: "reload" });
-  if (storable(response)) await (await caches.open(SHELL)).put(SHELL_URL, response);
+  const shell = await caches.open(SHELL);
+  if (storable(response)) await shell.put(SHELL_URL, response);
+  // The build's list has neither: without them the first offline start shows a broken logo.
+  await Promise.allSettled(
+    ["/logo.svg", "/manifest.webmanifest"].map((href) =>
+      shell.add(new Request(href, { cache: "reload" })),
+    ),
+  );
   await syncAssets();
 }
 
