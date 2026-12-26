@@ -21,11 +21,12 @@ export default {
   // The Mac's own graphics: in software the first page takes seconds to let go.
   chromiumArgs: ["--use-angle=metal"],
   start: { env: () => ({ PLANUM_CENSUS: "" }) },
+  align: ["header > div", "main"],
   pages: [
     { name: "dashboard", path: "/dashboard", ready: "h1, h2" },
-    { name: "home", path: `/home/${home.id}`, ready: "#tour-canvas, main" },
-    { name: "room", path: `/room/${single.id}`, ready: "#tour-canvas, main" },
-    { name: "shared plan", path: `/share${shareHash}`, ready: "h1" },
+    { name: "home", align: "an editor over the whole screen", path: `/home/${home.id}`, ready: "#tour-canvas, main" },
+    { name: "room", align: "an editor over the whole screen", path: `/room/${single.id}`, ready: "#tour-canvas, main" },
+    { name: "shared plan", align: "the plan fills the screen", path: `/share${shareHash}`, ready: "h1" },
   ],
   storage: [
     {
