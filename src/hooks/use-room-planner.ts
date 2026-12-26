@@ -550,6 +550,7 @@ export function useRoomPlanner(
 
     stageRef,
     stageReady,
+    stageSize,
     scale,
     cm,
     roomPxW: cm(roomW),

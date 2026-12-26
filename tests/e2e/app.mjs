@@ -85,6 +85,45 @@ export default {
         "the kitchen to be let go",
       );
     },
+    "on an upright tablet the inspector and the view options are open one at a time": async (t) => {
+      const page = await t.page({ viewport: { width: 768, height: 1024 } });
+      const options = page.getByRole("button", { name: "View Options" });
+      const [grid, inspector] = [
+        page.getByRole("checkbox", { name: "Show Grid Lines" }),
+        page.locator("[data-stage-overlay][data-covers-plan=inspector]"),
+      ];
+      const apart = async () => {
+        await page.waitForTimeout(500); // the folding
+        const [a, b] = [
+          await inspector.boundingBox(),
+          await page.locator('[data-covers-plan=""]', { has: grid }).boundingBox(),
+        ];
+        assert.ok(
+          a.x + a.width <= b.x || b.x + b.width <= a.x || a.y >= b.y + b.height,
+          JSON.stringify([a, b]),
+        );
+      };
+      await page.goto(`${t.base}/room/${single.id}`);
+      await inspector.waitFor();
+      const tall = (await inspector.boundingBox()).height;
+      assert.equal(await grid.isVisible(), false);
+      await options.click();
+      await grid.waitFor();
+      await t.until(
+        async () => (await inspector.boundingBox()).height < tall / 2,
+        "the inspector folded",
+      );
+      await apart();
+      await inspector
+        .getByRole("button", { name: /Expand|Unfold|Collapse|Fold/ })
+        .first()
+        .click();
+      await t.until(async () => !(await grid.isVisible()), "the options folded");
+      // With room for both, both stay as they were.
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await grid.waitFor();
+      await apart();
+    },
     "the editor's bar is one line on an upright tablet, the catalogue's tabs stand apart": async (
       t,
     ) => {

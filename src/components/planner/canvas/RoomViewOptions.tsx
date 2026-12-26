@@ -3,12 +3,19 @@ import { LEAST_ZOOM, type RoomPlanner } from "@/hooks/use-room-planner";
 import { useSettings } from "@/hooks/use-settings";
 
 /** What the room's plan shows, how it's edited, and its zoom. */
-export function RoomViewOptions({ planner }: { planner: RoomPlanner }) {
+export function RoomViewOptions({
+  planner,
+  makeRoom,
+}: {
+  planner: RoomPlanner;
+  makeRoom?: () => void;
+}) {
   const { settings, updateView } = useSettings();
   const { view } = settings;
   const de = planner.lang === "de";
   return (
     <ViewOptionsPanel
+      makeRoom={makeRoom}
       lang={planner.lang}
       title={de ? "Ansichtsoptionen" : "View Options"}
       zoom={planner.zoomFactor}

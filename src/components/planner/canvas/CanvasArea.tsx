@@ -49,7 +49,7 @@ export function CanvasArea({
     planner;
   const { selectedIds, selectedOpeningId } = planner;
   const { settings } = useSettings();
-  const inspector = useFloatingPanel(stageRef);
+  const inspector = useFloatingPanel(stageRef, planner.stageSize.w);
   const { setCollapsed } = inspector;
   useEffect(() => {
     if (selectedIds.size > 0 || selectedOpeningId) setCollapsed(false);
@@ -148,7 +148,7 @@ export function CanvasArea({
                 roomPxL={planner.roomPxL}
               />
             </div>
-            <RoomViewOptions planner={planner} />
+            <RoomViewOptions planner={planner} makeRoom={inspector.makeRoom} />
           </>
         )}
 

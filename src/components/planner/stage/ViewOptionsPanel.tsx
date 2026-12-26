@@ -9,6 +9,8 @@ import { MAX_ZOOM } from "@/hooks/use-stage";
 interface ViewOptionsPanelProps {
   lang: string;
   title: string;
+  /** Set while the inspector lies open where this panel goes (an upright tablet): folds it. */
+  makeRoom?: () => void;
   zoom: number;
   setZoom: Dispatch<SetStateAction<number>>;
   leastZoom: number;
@@ -22,6 +24,7 @@ interface ViewOptionsPanelProps {
 export function ViewOptionsPanel({
   lang,
   title,
+  makeRoom,
   zoom,
   setZoom,
   leastZoom,
@@ -30,7 +33,7 @@ export function ViewOptionsPanel({
 }: ViewOptionsPanelProps) {
   const { settings, updateView } = useSettings();
   const de = lang === "de";
-  const open = settings.view.optionsPanel;
+  const open = settings.view.optionsPanel && !makeRoom;
   const label = de ? "Ansichtsoptionen" : "View Options";
   const percent = Math.round(zoom * 100);
   const step = (by: number) =>
@@ -55,7 +58,10 @@ export function ViewOptionsPanel({
           aria-label={label}
           aria-expanded={open}
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => updateView({ optionsPanel: !open })}
+          onClick={() => {
+            makeRoom?.();
+            updateView({ optionsPanel: !open });
+          }}
           data-covers-plan=""
           className="absolute top-3 right-3 z-50 flex h-9 items-center gap-1.5 px-3 text-xs font-medium tabular-nums rounded-full border border-border/40 bg-background/85 backdrop-blur-md shadow-md text-foreground hover:bg-accent transition-colors"
         >

@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
-import { clampInspectorPos, nudgeInspectorPos } from "@/lib/canvas-layout";
+import { clampInspectorPos, foldedInspectorWidth, nudgeInspectorPos } from "@/lib/canvas-layout";
 
 /**
  * The inspector floating over a stage: where it is, whether it's folded, and moving it by its header or,
@@ -15,8 +15,11 @@ import { clampInspectorPos, nudgeInspectorPos } from "@/lib/canvas-layout";
  *
  * While it's dragged only its transform changes, at most once a frame; React hears of the new place when
  * it's let go. That's what keeps a panel full of fields smooth.
+ *
+ * A stage too narrow for it and the view options side by side (an upright tablet) has one of them open
+ * at a time.
  */
-export function useFloatingPanel(stageRef: RefObject<HTMLElement | null>) {
+export function useFloatingPanel(stageRef: RefObject<HTMLElement | null>, stageW: number) {
   const [pos, setPos] = useState({ x: 16, y: 80 });
   const [collapsed, setCollapsed] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -102,9 +105,14 @@ export function useFloatingPanel(stageRef: RefObject<HTMLElement | null>) {
     [stageRef],
   );
 
+  const folded = foldedInspectorWidth(stageW);
   return {
     panelRef,
     pos,
+    /** Folded on a narrow stage it leaves the view options their place. */
+    width: collapsed ? folded : undefined,
+    /** Folds it so the view options can open, where they'd lie on each other. */
+    makeRoom: folded !== undefined && !collapsed ? () => setCollapsed(true) : undefined,
     collapsed,
     setCollapsed,
     /** For the inspector inside. */

@@ -153,7 +153,7 @@ export function MultiRoomCanvas({
   const stageRef = useRef<HTMLDivElement>(null);
   const { size: stageSize, ready: stageReady } = useStageSize(stageRef, { w: 800, h: 600 });
   useWheelZoom(stageRef, setZoomFactor, LEAST_ZOOM, !threeDActive);
-  const inspector = useFloatingPanel(stageRef);
+  const inspector = useFloatingPanel(stageRef, stageSize.w);
   const { setCollapsed } = inspector;
   useEffect(() => {
     if (selectedRoomId || selectedRoomIds.size > 0) setCollapsed(false);
@@ -413,6 +413,7 @@ export function MultiRoomCanvas({
             setZoom={setZoomFactor}
             leastZoom={LEAST_ZOOM}
             resetView={resetView}
+            makeRoom={selectedRoomId || selectedRoomIds.size > 0 ? inspector.makeRoom : undefined}
           />
         )}
 

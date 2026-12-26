@@ -14,6 +14,7 @@ export function HomeViewOptions({
   setZoom,
   leastZoom,
   resetView,
+  makeRoom,
 }: {
   lang: string;
   collisionEnabled: boolean;
@@ -24,12 +25,14 @@ export function HomeViewOptions({
   setZoom: Dispatch<SetStateAction<number>>;
   leastZoom: number;
   resetView: () => void;
+  makeRoom?: () => void;
 }) {
   const { settings, updateView } = useSettings();
   const { view } = settings;
   const de = lang === "de";
   return (
     <ViewOptionsPanel
+      makeRoom={makeRoom}
       lang={lang}
       title={de ? "Ansichtsoptionen" : "View Options"}
       zoom={zoom}

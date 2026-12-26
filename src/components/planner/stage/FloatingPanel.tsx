@@ -23,6 +23,7 @@ export function FloatingPanel({
       data-covers-plan={coversPlan ? "inspector" : undefined}
       className="absolute left-0 top-0 z-40 flex w-72 flex-col pointer-events-auto cursor-default animate-in fade-in slide-in-from-bottom-2 duration-200"
       style={{
+        width: panel.width,
         transform: `translate3d(${x}px, ${y}px, 0)`,
         willChange: "transform",
         // Its bottom edge stays clear of the strip of controls; past that its body scrolls.

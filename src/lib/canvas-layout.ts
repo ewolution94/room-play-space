@@ -47,6 +47,16 @@ export function clampInspectorPos(
   };
 }
 
+/** The inspector and the view options, each with its distance to the stage's edge and air between. */
+const INSPECTOR_W = 16 + 288;
+const OPTIONS_W = 208 + 12 + 8;
+
+/** How wide the folded inspector is on a stage too narrow for both panels; undefined where both fit. */
+export function foldedInspectorWidth(stageW: number): number | undefined {
+  if (!(stageW > 0) || stageW >= INSPECTOR_W + OPTIONS_W) return undefined;
+  return Math.max(140, stageW - OPTIONS_W - 16);
+}
+
 /** How far one arrow-key press moves a floating Inspector, and with Shift held. */
 export const INSPECTOR_KEY_STEP = 10;
 export const INSPECTOR_KEY_STEP_SHIFT = 50;
